@@ -1,0 +1,4094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeltaTrade Journal - Professional Analytics Portal</title>
+    
+    <!-- Link PWA manifest and icons -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <meta name="theme-color" content="#080b11">
+    
+    <!-- SEO Metadata & Google Search Optimization -->
+    <meta name="description" content="DeltaTrade Journal is a premium client-side Trading Journal web application. Keep track of your performance calendar, trades ledger, custom strategies, win rate, profit factor, and charts locally.">
+    <meta name="keywords" content="trading journal, crypto journal, forex journal, stock trading log, trading analytics, PWA trading app, deltatrade journal">
+    <meta name="author" content="DeltaTrade Pro">
+    
+    <!-- Open Graph / Facebook Social Sharing Cards -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="DeltaTrade Journal - Professional Analytics Portal">
+    <meta property="og:description" content="Sleek, secure, and private trading journal. Tracks performance calendars, trades ledgers, win rate, profit factor, and chart screenshots locally on your device.">
+    <meta property="og:url" content="https://deltatrade-journal.vercel.app">
+    <meta property="og:image" content="./icon.svg">
+
+    <!-- Twitter Card sharing -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:title" content="DeltaTrade Journal - Professional Analytics Portal">
+    <meta property="twitter:description" content="Keep track of your performance calendar, trades ledger, custom strategies, win rate, and charts locally with IndexedDB storage.">
+    
+    <!-- Google Schema.org JSON-LD Structured Data for Search Engine Rich Results -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "DeltaTrade Journal",
+      "operatingSystem": "All",
+      "applicationCategory": "FinanceApplication",
+      "description": "Premium client-side Trading Journal web application with IndexedDB local storage. Tracks trade logs, performance calendar, strategies, win rate, and charts with absolute privacy.",
+      "browserRequirements": "Requires HTML5, LocalStorage, IndexedDB",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+    </script>
+    
+    <!-- Include Premium Google Fonts & ChartJS -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #060910;
+            --bg-surface: #0c101b;
+            --bg-surface-hover: #141b2b;
+            --bg-drawer: #0a0e18;
+            --border-color: rgba(255, 255, 255, 0.05);
+            --border-focus: rgba(0, 242, 254, 0.4);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #475569;
+            
+            --color-primary: #00f2fe; /* Cyber Cyan */
+            --color-primary-rgb: 0, 242, 254;
+            --color-secondary: #a855f7; /* Electric Purple */
+            --color-secondary-rgb: 168, 85, 247;
+            
+            --color-success: #00e676; /* Trading Green */
+            --color-success-rgb: 0, 230, 118;
+            --color-danger: #ff1744; /* Trading Red */
+            --color-danger-rgb: 255, 23, 68;
+            --color-warning: #ffb300; /* Yellow */
+            
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'Fira Code', monospace;
+            
+            --transition-fast: 0.15s ease;
+            --transition-normal: 0.25s ease;
+            
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            
+            --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 15px rgba(0, 242, 254, 0.15);
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+        }
+
+        /* --- Scrollbar --- */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-sm);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* --- App Wrapper --- */
+        .app-container {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* --- Left Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(12, 16, 27, 0.9) 100%);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            padding: 30px 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.4rem;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 242, 254, 0.3);
+        }
+
+        .logo-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: #000;
+        }
+
+        .logo-badge {
+            font-size: 0.7rem;
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--color-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            font-weight: 600;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: var(--transition-fast);
+            border: 1px solid transparent;
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .nav-item:hover {
+            color: var(--text-primary);
+            background: var(--bg-surface-hover);
+        }
+
+        .nav-item.active {
+            color: var(--color-primary);
+            background: rgba(0, 242, 254, 0.06);
+            border-color: rgba(0, 242, 254, 0.15);
+            font-weight: 600;
+        }
+
+        .sidebar-footer {
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-family: var(--font-body);
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            text-decoration: none;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            color: #05080e;
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.2);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.35);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-danger {
+            background: rgba(255, 23, 68, 0.1);
+            color: var(--color-danger);
+            border-color: rgba(255, 23, 68, 0.2);
+        }
+        .btn-danger:hover {
+            background: rgba(255, 23, 68, 0.2);
+        }
+
+        .btn-success {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--color-success);
+            border-color: rgba(0, 230, 118, 0.2);
+        }
+        .btn-success:hover {
+            background: rgba(0, 230, 118, 0.25);
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-circle {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+        }
+
+        /* --- Main Content --- */
+        .main-content {
+            flex-grow: 1;
+            margin-left: var(--sidebar-width);
+            padding: 40px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left h1 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1.8rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header-left p {
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-clock {
+            font-family: var(--font-mono);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            color: var(--color-primary);
+            letter-spacing: 0.05em;
+        }
+
+        /* --- Mobile Nav (Bottom Bar) --- */
+        .mobile-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: rgba(12, 16, 27, 0.95);
+            border-top: 1px solid var(--border-color);
+            backdrop-filter: blur(15px);
+            z-index: 100;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+        }
+
+        .mobile-nav-item svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        .mobile-nav-item.active {
+            color: var(--color-primary);
+        }
+
+        .mobile-fab {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+            border: none;
+            cursor: pointer;
+            margin-top: -24px;
+        }
+
+        .mobile-fab svg {
+            width: 24px;
+            height: 24px;
+            fill: #05080e;
+        }
+
+        /* --- Views Configuration --- */
+        .tab-view {
+            display: none;
+            animation: fadeIn var(--transition-normal);
+        }
+
+        .tab-view.active {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        /* --- Overview / Dashboard Tab --- */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .metric-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: var(--transition-normal);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--border-color);
+        }
+
+        .metric-card.success::before { background: var(--color-success); }
+        .metric-card.danger::before { background: var(--color-danger); }
+        .metric-card.primary::before { background: var(--color-primary); }
+        .metric-card.secondary::before { background: var(--color-secondary); }
+
+        .metric-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .metric-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trend-up { color: var(--color-success); }
+        .trend-down { color: var(--color-danger); }
+
+        /* Dashboard Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 1100px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 320px;
+        }
+
+        /* --- Calendar Tab & Elements --- */
+        .calendar-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 15px 25px;
+        }
+
+        .calendar-nav {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .calendar-title {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+            min-width: 180px;
+            text-align: center;
+        }
+
+        .calendar-wrapper {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-day {
+            min-height: 95px;
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .calendar-day:hover {
+            border-color: var(--color-primary);
+            background: var(--bg-surface-hover);
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+            border-color: transparent;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .calendar-day.today {
+            border: 2px solid var(--color-primary);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .day-num {
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .calendar-day.today .day-num {
+            color: var(--color-primary);
+            font-weight: 700;
+        }
+
+        .day-pnl {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-align: right;
+            padding: 2px 6px;
+            border-radius: 4px;
+            align-self: flex-end;
+            width: fit-content;
+        }
+
+        .day-pnl.profit {
+            background: rgba(0, 230, 118, 0.1);
+            color: var(--color-success);
+        }
+
+        .day-pnl.loss {
+            background: rgba(255, 23, 68, 0.1);
+            color: var(--color-danger);
+        }
+
+        .day-pnl.neutral {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+        }
+
+        /* --- Split Layout: Calendar + Stats --- */
+        .calendar-layout {
+            display: grid;
+            grid-template-columns: 2.2fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 1100px) {
+            .calendar-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Calendar Sidebar Elements */
+        .calendar-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .ranking-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .ranking-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+        }
+
+        .ranking-rank {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.06);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        .ranking-asset {
+            font-weight: 600;
+            font-family: var(--font-mono);
+            flex-grow: 1;
+            margin-left: 12px;
+        }
+
+        .ranking-pnl {
+            font-family: var(--font-mono);
+            font-weight: 700;
+        }
+
+        /* --- Ledger / Trade Logs Tab --- */
+        .filter-bar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            outline: none;
+            transition: var(--transition-fast);
+            width: 100%;
+        }
+
+        .form-control:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.15);
+        }
+
+        /* Table Ledger Card */
+        .ledger-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        .ledger-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .ledger-table th {
+            background: rgba(255, 255, 255, 0.01);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .ledger-table th:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .ledger-table th .sort-icon {
+            display: inline-block;
+            margin-left: 5px;
+            font-size: 0.7rem;
+            opacity: 0.5;
+        }
+
+        .ledger-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        .ledger-table tbody tr {
+            transition: var(--transition-fast);
+        }
+
+        .ledger-table tbody tr:hover {
+            background: var(--bg-surface-hover);
+        }
+
+        .text-mono {
+            font-family: var(--font-mono);
+        }
+
+        /* Status & Action Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .badge-win { background: rgba(0, 230, 118, 0.1); color: var(--color-success); border: 1px solid rgba(0, 230, 118, 0.15); }
+        .badge-loss { background: rgba(255, 23, 68, 0.1); color: var(--color-danger); border: 1px solid rgba(255, 23, 68, 0.15); }
+        .badge-be { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .badge-hedge { background: rgba(255, 179, 0, 0.1); color: var(--color-warning); border: 1px solid rgba(255, 179, 0, 0.15); }
+
+        .badge-long { background: rgba(0, 242, 254, 0.08); color: var(--color-primary); }
+        .badge-short { background: rgba(168, 85, 247, 0.08); color: var(--color-secondary); }
+
+        .btn-table-action {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 6px;
+            border-radius: 6px;
+            transition: var(--transition-fast);
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-table-action:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+        }
+        .btn-table-action svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        /* Pagination Controls */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.01);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* --- Gallery Tab --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .gallery-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition-normal);
+        }
+
+        .gallery-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--color-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .gallery-image-box {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            background: #03050a;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .gallery-image-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition-normal);
+        }
+
+        .gallery-card:hover .gallery-image-box img {
+            transform: scale(1.05);
+        }
+
+        .gallery-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 5;
+        }
+
+        .gallery-details {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .gallery-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .gallery-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .gallery-note {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-top: 5px;
+        }
+
+        /* --- Settings Tab --- */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .settings-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .settings-card h3 {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .settings-info {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .settings-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        /* --- Trade Logger Drawer (Slide Out Panel) --- */
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -480px; /* Hide drawer */
+            width: 460px;
+            height: 100vh;
+            background: var(--bg-drawer);
+            border-left: 1px solid var(--border-color);
+            z-index: 1000;
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.7);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        .drawer.active {
+            transform: translateX(-480px); /* Slide in */
+        }
+
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-normal);
+        }
+
+        .drawer-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .drawer-header {
+            padding: 25px 30px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .drawer-body {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .drawer-footer {
+            padding: 20px 30px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Drawer Form Styling */
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Direction Toggle Button Group */
+        .direction-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+        }
+
+        .dir-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-body);
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            text-align: center;
+        }
+
+        .dir-btn.long.active {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--color-success);
+            box-shadow: 0 2px 8px rgba(0, 230, 118, 0.15);
+        }
+
+        .dir-btn.short.active {
+            background: rgba(255, 23, 68, 0.15);
+            color: var(--color-danger);
+            box-shadow: 0 2px 8px rgba(255, 23, 68, 0.15);
+        }
+
+        /* Outcome Toggle Button Group */
+        .outcome-toggle {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+        }
+
+        .outcome-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-body);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 8px 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            text-align: center;
+        }
+
+        .outcome-btn.win.active {
+            background: rgba(0, 230, 118, 0.2);
+            color: var(--color-success);
+            border-color: rgba(0, 230, 118, 0.35);
+            box-shadow: 0 0 10px rgba(0, 230, 118, 0.2);
+        }
+
+        .outcome-btn.loss.active {
+            background: rgba(255, 23, 68, 0.2);
+            color: var(--color-danger);
+            border-color: rgba(255, 23, 68, 0.35);
+            box-shadow: 0 0 10px rgba(255, 23, 68, 0.2);
+        }
+
+        .outcome-btn.be.active {
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .outcome-btn.hedge.active {
+            background: rgba(255, 179, 0, 0.2);
+            color: var(--color-warning);
+            border-color: rgba(255, 179, 0, 0.35);
+            box-shadow: 0 0 10px rgba(255, 179, 0, 0.2);
+        }
+
+        /* Image Drag & Drop Area */
+        .image-dropzone {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            position: relative;
+            background: rgba(255, 255, 255, 0.01);
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .image-dropzone:hover, .image-dropzone.dragover {
+            border-color: var(--color-primary);
+            background: rgba(0, 242, 254, 0.03);
+        }
+
+        .image-dropzone p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .image-dropzone svg {
+            width: 28px;
+            height: 28px;
+            fill: var(--text-secondary);
+        }
+
+        .dropzone-preview {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-drawer);
+            border-radius: var(--radius-md);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .dropzone-preview.active {
+            display: flex;
+        }
+
+        .dropzone-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .btn-remove-dropzone {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: var(--transition-fast);
+        }
+        .btn-remove-dropzone:hover {
+            background: var(--color-danger);
+            border-color: var(--color-danger);
+        }
+
+        /* Dynamically Calculated Stats in Drawer */
+        .drawer-stats {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .drawer-stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-stat-val {
+            font-family: var(--font-mono);
+            font-weight: 700;
+        }
+
+        /* --- Daily Summary Drawer / Modal (Calendar view popups) --- */
+        .daily-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90%;
+            max-width: 650px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            z-index: 1001;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            opacity: 0;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .daily-modal.active {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            display: flex;
+        }
+
+        .daily-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .daily-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .daily-body {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .daily-target-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: var(--radius-md);
+        }
+
+        .daily-target-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .daily-target-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .daily-target-val {
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .daily-trades-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .daily-trade-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 18px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+        }
+
+        .daily-trade-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* --- Lightbox Modal (For chart screenshots) --- */
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(3, 5, 8, 0.95);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .lightbox.active {
+            opacity: 1;
+            display: flex;
+        }
+
+        .lightbox-container {
+            display: flex;
+            width: 95%;
+            height: 90vh;
+            max-width: 1400px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .lightbox-image {
+            flex-grow: 1;
+            background: #020306;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .lightbox-image img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: var(--radius-sm);
+        }
+
+        .lightbox-sidebar {
+            width: 380px;
+            border-left: 1px solid var(--border-color);
+            background: var(--bg-drawer);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            overflow-y: auto;
+        }
+
+        .lightbox-sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .lightbox-sidebar-title {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .lightbox-details {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            font-size: 0.88rem;
+        }
+
+        .lightbox-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding-bottom: 8px;
+        }
+
+        .lightbox-notes {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            min-height: 120px;
+            white-space: pre-wrap;
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: var(--transition-fast);
+            z-index: 10;
+        }
+        .lightbox-close:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        @media (max-width: 900px) {
+            .lightbox-container {
+                flex-direction: column;
+                height: 95vh;
+            }
+            .lightbox-sidebar {
+                width: 100%;
+                height: 350px;
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+            }
+        }
+
+        /* --- Notification Element --- */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--bg-surface);
+            border: 1px solid var(--color-primary);
+            border-radius: var(--radius-md);
+            padding: 15px 25px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-md), var(--shadow-glow);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-primary);
+            box-shadow: 0 0 8px var(--color-primary);
+        }
+
+        .toast-icon.success { background-color: var(--color-success); box-shadow: 0 0 8px var(--color-success); }
+        .toast-icon.error { background-color: var(--color-danger); box-shadow: 0 0 8px var(--color-danger); }
+
+        /* --- RESPONSIVE ADJUSTMENTS --- */
+        @media (max-width: 1023px) {
+            .sidebar {
+                display: none;
+            }
+            .mobile-nav {
+                display: flex;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+                padding-bottom: 90px;
+            }
+            .drawer {
+                width: 100%;
+                right: -100%;
+            }
+            .drawer.active {
+                transform: translateX(-100%);
+            }
+            .main-header {
+                padding-top: 10px;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M5,16L11,10L15,14L22,5V9L15,16L11,12L5,18V16M2,21H22V23H2V21Z" />
+                    </svg>
+                </div>
+                <span>DeltaTrade</span>
+                <span class="logo-badge">PRO</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                    <svg viewBox="0 0 24 24"><path d="M13,3V9H21V3H13M13,21H21V11H13V21M3,21H11V15H3V21M3,13H11V3H3V13Z"/></svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="calendar" onclick="switchTab('calendar')">
+                    <svg viewBox="0 0 24 24"><path d="M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1M17,12H12V17H17V12Z"/></svg>
+                    <span>Calendar</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="logs" onclick="switchTab('logs')">
+                    <svg viewBox="0 0 24 24"><path d="M14,12H19.5L14,6.5V12M5,3H15L21,9V21A2,2 0 0,1 19,23H5C3.89,23 3,22.1 3,21V5C3,3.89 3.89,3 5,3M5,5V7H17V5H5M5,9V11H17V9H5M5,13V15H12V13H5M5,17V19H12V17H5Z"/></svg>
+                    <span>Trade Ledger</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="gallery" onclick="switchTab('gallery')">
+                    <svg viewBox="0 0 24 24"><path d="M22,16V4A2,2 0 0,0 20,2H8A2,2 0 0,0 6,4V16A2,2 0 0,0 8,18H20A2,2 0 0,0 22,16M11,12L13.03,14.71L16,11L20,16H8L11,12M2,6V20A2,2 0 0,0 4,22H18V20H4V6H2Z"/></svg>
+                    <span>Gallery</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+                    <svg viewBox="0 0 24 24"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.47,5.34 14.86,5.08L14.49,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.51,2.42L9.14,5.08C8.53,5.34 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.04 4.95,18.95L7.44,17.95C7.96,18.34 8.53,18.66 9.14,18.92L9.51,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.49,21.58L14.86,18.92C15.47,18.66 16.04,18.34 16.56,17.95L19.05,18.95C19.27,19.04 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg>
+                    <span>Data Control</span>
+                </a>
+                <a href="#" class="nav-item" onclick="openInstallGuide(); return false;">
+                    <svg viewBox="0 0 24 24"><path d="M17,1.01L7,1c-1.1,0-2,.9-2,2v18c0,1.1,.9,2,2,2h10c1.1,0,2-.9,2-2V3c0-1.1-.9-1.99-2-1.99zM17,19H7V5h10v14z" fill="currentColor"/></svg>
+                    <span>Install App</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="btn btn-primary btn-block" onclick="openLogger()">
+                    <svg width="18" height="18" viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" fill="currentColor"/></svg>
+                    <span>Log New Trade</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Bottom Menu for Mobile Screens -->
+        <div class="mobile-nav">
+            <a href="#" class="mobile-nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <svg viewBox="0 0 24 24"><path d="M13,3V9H21V3H13M13,21H21V11H13V21M3,21H11V15H3V21M3,13H11V3H3V13Z"/></svg>
+                <span>Overview</span>
+            </a>
+            <a href="#" class="mobile-nav-item" data-tab="calendar" onclick="switchTab('calendar')">
+                <svg viewBox="0 0 24 24"><path d="M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1M17,12H12V17H17V12Z"/></svg>
+                <span>Calendar</span>
+            </a>
+            <button class="mobile-fab" onclick="openLogger()">
+                <svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>
+            </button>
+            <a href="#" class="mobile-nav-item" data-tab="logs" onclick="switchTab('logs')">
+                <svg viewBox="0 0 24 24"><path d="M14,12H19.5L14,6.5V12M5,3H15L21,9V21A2,2 0 0,1 19,23H5C3.89,23 3,22.1 3,21V5C3,3.89 3.89,3 5,3M5,5V7H17V5H5M5,9V11H17V9H5M5,13V15H12V13H5M5,17V19H12V17H5Z"/></svg>
+                <span>Ledger</span>
+            </a>
+            <a href="#" class="mobile-nav-item" data-tab="gallery" onclick="switchTab('gallery')">
+                <svg viewBox="0 0 24 24"><path d="M22,16V4A2,2 0 0,0 20,2H8A2,2 0 0,0 6,4V16A2,2 0 0,0 8,18H20A2,2 0 0,0 22,16M11,12L13.03,14.71L16,11L20,16H8L11,12M2,6V20A2,2 0 0,0 4,22H18V20H4V6H2Z"/></svg>
+                <span>Gallery</span>
+            </a>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Dynamic Top Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <h1 id="page-title">Analytics Dashboard</h1>
+                    <p class="text-secondary" id="header-subtitle">Performance breakdown and historical metrics overview.</p>
+                </div>
+                <div class="header-right">
+                    <div class="header-clock" id="header-clock">--:--:--</div>
+                    <button class="btn btn-secondary" id="pwa-install-btn" style="display:none;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
+                        </svg>
+                        <span>Install App</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Tab View -->
+            <section class="tab-view active" id="view-dashboard">
+                
+                <!-- Performance Statistics Cards -->
+                <div class="metrics-grid">
+                    <div class="metric-card success" id="card-net-pnl">
+                        <div class="metric-title">Net Profit / Loss</div>
+                        <div class="metric-value" style="color: var(--color-success)">$0.00</div>
+                        <div class="metric-sub"><span class="trend-up">▲</span> Total performance</div>
+                    </div>
+                    <div class="metric-card primary" id="card-win-rate">
+                        <div class="metric-title">Win Rate</div>
+                        <div class="metric-value">0.0%</div>
+                        <div class="metric-sub" id="card-win-rate-ratio">0 wins of 0 trades</div>
+                    </div>
+                    <div class="metric-card secondary" id="card-profit-factor">
+                        <div class="metric-title">Profit Factor</div>
+                        <div class="metric-value">0.00</div>
+                        <div class="metric-sub">Gross profit vs gross loss</div>
+                    </div>
+                    <div class="metric-card" id="card-avg-pnl">
+                        <div class="metric-title">Avg. Profit / Loss</div>
+                        <div class="metric-value">$0.00</div>
+                        <div class="metric-sub">Average return per trade</div>
+                    </div>
+                    <div class="metric-card" id="card-max-win">
+                        <div class="metric-title">Maximum Win</div>
+                        <div class="metric-value text-mono" style="color: var(--color-success)">+$0.00</div>
+                        <div class="metric-sub">Peak single trade win</div>
+                    </div>
+                    <div class="metric-card" id="card-max-loss">
+                        <div class="metric-title">Maximum Loss</div>
+                        <div class="metric-value text-mono" style="color: var(--color-danger)">-$0.00</div>
+                        <div class="metric-sub">Worst single trade loss</div>
+                    </div>
+                    <div class="metric-card" id="card-turnover">
+                        <div class="metric-title">Net Volume</div>
+                        <div class="metric-value text-mono">$0.00</div>
+                        <div class="metric-sub">Total executed volume</div>
+                    </div>
+                    <div class="metric-card" id="card-total-trades">
+                        <div class="metric-title">Total Trades</div>
+                        <div class="metric-value">0</div>
+                        <div class="metric-sub">Overall logs counted</div>
+                    </div>
+                </div>
+
+                <!-- Interactive Charts Section -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Cumulative Performance (Equity Curve)</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-equity"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Trade Outcome Ratio</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-outcomes"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">P&L Performance by Instrument</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-symbols"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Win Rate by Strategy</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-strategies"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activities -->
+                <div class="ledger-card">
+                    <div class="chart-header" style="padding: 20px 25px 0 25px;">
+                        <h3 class="chart-title">Recent Trades</h3>
+                        <button class="btn btn-secondary" onclick="switchTab('logs')">View Full Ledger</button>
+                    </div>
+                    <div class="table-responsive" style="margin-top: 15px;">
+                        <table class="ledger-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Symbol</th>
+                                    <th>Side</th>
+                                    <th>Entry Price</th>
+                                    <th>Profit Price</th>
+                                    <th>P&L</th>
+                                    <th>Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-trades-tbody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">
+                                        No recent trades found. Log a trade to begin!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Calendar Tab View -->
+            <section class="tab-view" id="view-calendar">
+                <div class="calendar-layout">
+                    
+                    <!-- Left: Month Grid -->
+                    <div style="display:flex; flex-direction:column; gap:20px;">
+                        <div class="calendar-control">
+                            <div class="calendar-nav">
+                                <button class="btn btn-secondary btn-circle" onclick="changeMonth(-1)">❮</button>
+                                <div class="calendar-title" id="calendar-month-year">June 2026</div>
+                                <button class="btn btn-secondary btn-circle" onclick="changeMonth(1)">❯</button>
+                            </div>
+                            <button class="btn btn-secondary" onclick="setTodayCalendar()">Go to Today</button>
+                        </div>
+
+                        <div class="calendar-wrapper">
+                            <div class="calendar-weekdays">
+                                <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+                            </div>
+                            <div class="calendar-grid" id="calendar-grid"></div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Statistics & Rankings -->
+                    <div class="calendar-sidebar">
+                        
+                        <!-- Top Instruments Card -->
+                        <div class="ranking-card">
+                            <div class="ranking-title">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--color-primary)" style="margin-right: 5px;">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.25z"/>
+                                </svg>
+                                <span>Top 5 Profitable Instruments</span>
+                            </div>
+                            <div class="ranking-list" id="ranking-list-profit">
+                                <div style="color: var(--text-secondary); text-align: center; font-size: 0.85rem; padding: 20px;">No trades logged yet.</div>
+                            </div>
+                        </div>
+
+                        <!-- Top Loss Instruments Card -->
+                        <div class="ranking-card">
+                            <div class="ranking-title">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--color-danger)" style="margin-right: 5px;">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                                </svg>
+                                <span>Worst 5 Performing Instruments</span>
+                            </div>
+                            <div class="ranking-list" id="ranking-list-loss">
+                                <div style="color: var(--text-secondary); text-align: center; font-size: 0.85rem; padding: 20px;">No trades logged yet.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ledger / Trade Logs Tab View -->
+            <section class="tab-view" id="view-logs">
+                
+                <!-- Advanced Filters -->
+                <div class="filter-bar">
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label for="filter-search">Search Symbol/Note</label>
+                            <input type="text" id="filter-search" class="form-control" placeholder="Search (e.g. BTC, Breakout)..." oninput="applyLedgerFilters()">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-side">Direction</label>
+                            <select id="filter-side" class="form-control" onchange="applyLedgerFilters()">
+                                <option value="all">All Directions</option>
+                                <option value="long">Long / Buy</option>
+                                <option value="short">Short / Sell</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-status">Outcome</label>
+                            <select id="filter-status" class="form-control" onchange="applyLedgerFilters()">
+                                <option value="all">All Outcomes</option>
+                                <option value="win">Wins</option>
+                                <option value="loss">Losses</option>
+                                <option value="be">Break Even</option>
+                                <option value="hedge">Hedges</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-strategy">Strategy</label>
+                            <select id="filter-strategy" class="form-control" onchange="applyLedgerFilters()">
+                                <option value="all">All Strategies</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-start-date">Start Date</label>
+                            <input type="date" id="filter-start-date" class="form-control" onchange="applyLedgerFilters()">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-end-date">End Date</label>
+                            <input type="date" id="filter-end-date" class="form-control" onchange="applyLedgerFilters()">
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                        <button class="btn btn-secondary" onclick="resetLedgerFilters()">Clear Filters</button>
+                    </div>
+                </div>
+
+                <!-- Ledger Database Table -->
+                <div class="ledger-card">
+                    <div class="table-responsive">
+                        <table class="ledger-table" id="ledger-data-table">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortLedger('date')">Date & Time <span class="sort-icon" id="sort-date">▼</span></th>
+                                    <th onclick="sortLedger('symbol')">Symbol <span class="sort-icon" id="sort-symbol"></span></th>
+                                    <th onclick="sortLedger('side')">Side <span class="sort-icon" id="sort-side"></span></th>
+                                    <th onclick="sortLedger('entryPrice')">Entry Price <span class="sort-icon" id="sort-entryPrice"></span></th>
+                                    <th onclick="sortLedger('exitPrice')">Profit Price <span class="sort-icon" id="sort-exitPrice"></span></th>
+                                    <th onclick="sortLedger('pnl')">Net P&L <span class="sort-icon" id="sort-pnl"></span></th>
+                                    <th onclick="sortLedger('status')">Outcome <span class="sort-icon" id="sort-status"></span></th>
+                                    <th onclick="sortLedger('strategy')">Strategy <span class="sort-icon" id="sort-strategy"></span></th>
+                                    <th>Chart</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledger-tbody">
+                                <tr>
+                                    <td colspan="10" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                                        Loading trade history...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="pagination">
+                        <div id="pagination-info">Showing 0-0 of 0 trades</div>
+                        <div class="pagination-buttons">
+                            <button class="btn btn-secondary btn-circle" id="btn-page-prev" onclick="changePage(-1)" style="width:34px; height:34px;">❮</button>
+                            <button class="btn btn-secondary btn-circle" id="btn-page-next" onclick="changePage(1)" style="width:34px; height:34px;">❯</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gallery Tab View -->
+            <section class="tab-view" id="view-gallery">
+                <div class="gallery-grid" id="gallery-grid">
+                    <!-- Gallery elements rendered here -->
+                </div>
+            </section>
+
+            <!-- Data Control Settings Tab View -->
+            <section class="tab-view" id="view-settings">
+                <div class="settings-grid">
+                    
+                    <!-- Data Backup Card -->
+                    <div class="settings-card">
+                        <h3>Database Operations</h3>
+                        <p class="settings-info">
+                            Export or restore your local database. All database values including comments and screenshots are bundled together in a secure local JSON format.
+                        </p>
+                        <div class="settings-actions">
+                            <button class="btn btn-primary" onclick="exportBackup()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                                <span>Download Database (.JSON)</span>
+                            </button>
+                            
+                            <input type="file" id="file-restore-input" accept=".json" style="display:none;" onchange="importBackup(event)">
+                            <button class="btn btn-secondary" onclick="document.getElementById('file-restore-input').click()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                                <span>Restore Database from File</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CSV Reporting Card -->
+                    <div class="settings-card">
+                        <h3>Excel / Spreadsheet Reports</h3>
+                        <p class="settings-info">
+                            Export your entire journal ledger to a standardized Comma-Separated Values (.CSV) sheet. Perfect for deep calculations, pivot tables, and logging reviews in Excel or Google Sheets.
+                        </p>
+                        <div class="settings-actions">
+                            <button class="btn btn-success" onclick="exportCSV()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                <span>Export Ledger as Sheet (.CSV)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PWA Mobile App Card -->
+                    <div class="settings-card">
+                        <h3>Mobile Application Download</h3>
+                        <p class="settings-info">
+                            Install DeltaTrade Journal on your Android or iOS device. Enjoy an offline-capable, native-like experience directly from your home screen.
+                        </p>
+                        <div class="settings-actions">
+                            <button class="btn btn-primary" onclick="openInstallGuide()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                <span>Get Mobile Installer</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Clean Database Card -->
+                    <div class="settings-card">
+                        <h3>Destructive Settings</h3>
+                        <p class="settings-info" style="color: var(--color-danger)">
+                            Clearing the database will permanently delete all trade logs, statistics, targets, and screenshots. Make sure to download a backup JSON file first.
+                        </p>
+                        <div class="settings-actions">
+                            <button class="btn btn-danger" onclick="clearDatabase()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                <span>Wipe Entire Database</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Slide-Out Trade Logger Drawer -->
+    <div class="drawer-overlay" id="drawer-overlay" onclick="closeLogger()"></div>
+    <div class="drawer" id="trade-drawer">
+        <div class="drawer-header">
+            <h2 id="drawer-title">Log New Trade</h2>
+            <button class="btn btn-secondary btn-circle" onclick="closeLogger()" style="width:30px; height:30px;">×</button>
+        </div>
+        
+        <div class="drawer-body">
+            <form id="trade-form" onsubmit="event.preventDefault();">
+                <input type="hidden" id="trade-id">
+                
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label>Trade Side / Direction</label>
+                    <div class="direction-toggle">
+                        <button type="button" class="dir-btn long active" id="dir-long" onclick="setTradeDirection('long')">BUY / LONG</button>
+                        <button type="button" class="dir-btn short" id="dir-short" onclick="setTradeDirection('short')">SELL / SHORT</button>
+                    </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom:15px;">
+                    <div class="form-group">
+                        <label for="trade-symbol">Symbol</label>
+                        <input type="text" id="trade-symbol" class="form-control" placeholder="e.g. BTCUSDT" required style="text-transform: uppercase;">
+                    </div>
+                    <div class="form-group">
+                        <label for="trade-strategy">Strategy / Setup</label>
+                        <input type="text" id="trade-strategy" class="form-control" placeholder="e.g. Range Breakout">
+                    </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom:15px;">
+                    <div class="form-group">
+                        <label for="trade-date">Trade Date</label>
+                        <input type="date" id="trade-date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="trade-time">Trade Time</label>
+                        <input type="time" id="trade-time" class="form-control">
+                    </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom:15px;">
+                    <div class="form-group">
+                        <label for="trade-entry">Entry Price ($)</label>
+                        <input type="number" step="any" id="trade-entry" class="form-control" placeholder="0.00" oninput="calculatePnL()" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="trade-profit-price">Profit Price ($)</label>
+                        <input type="number" step="any" id="trade-profit-price" class="form-control" placeholder="0.00" oninput="calculatePnL()" required>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label>Trade Outcome</label>
+                    <div class="outcome-toggle">
+                        <button type="button" class="outcome-btn win active" id="outcome-win" onclick="setTradeOutcome('win')">WIN</button>
+                        <button type="button" class="outcome-btn loss" id="outcome-loss" onclick="setTradeOutcome('loss')">LOSS</button>
+                        <button type="button" class="outcome-btn be" id="outcome-be" onclick="setTradeOutcome('be')">BREAK EVEN</button>
+                        <button type="button" class="outcome-btn hedge" id="outcome-hedge" onclick="setTradeOutcome('hedge')">HEDGE</button>
+                    </div>
+                    <input type="hidden" id="trade-status" value="win">
+                </div>
+
+                <!-- Pasting Screenshots / Uploading Files -->
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label>Chart Screenshot</label>
+                    <div class="image-dropzone" onclick="document.getElementById('trade-img-input').click()">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                        </svg>
+                        <p>Click to Upload, Drag & Drop or Paste Image (Ctrl+V)</p>
+                        <input type="file" id="trade-img-input" accept="image/*" style="display:none;" onchange="handleFileSelect(this)">
+                        
+                        <div class="dropzone-preview" id="dropzone-preview-container">
+                            <img src="" id="dropzone-preview-img" alt="Preview">
+                            <button type="button" class="btn-remove-dropzone" onclick="removeUploadedImage(event)">×</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label for="trade-notes">Psychological State & Log Notes</label>
+                    <textarea id="trade-notes" class="form-control" rows="4" placeholder="Log details, setups, mind state, triggers..."></textarea>
+                </div>
+
+                <!-- Dynamic Calculations Review Box -->
+                <div class="drawer-stats" id="drawer-calculations-panel">
+                    <div class="drawer-stat-row">
+                        <span>Net Trade P&L:</span>
+                        <span class="drawer-stat-val" id="calc-net-pnl" style="color:var(--color-success)">$0.00</span>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <div class="drawer-footer">
+            <button class="btn btn-secondary" onclick="closeLogger()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveTradeRecord()">Save Log</button>
+        </div>
+    </div>
+
+    <!-- Calendar Day Details Modal -->
+    <div class="drawer-overlay" id="daily-modal-overlay" onclick="closeDailyModal()"></div>
+    <div class="daily-modal" id="daily-modal">
+        <div class="daily-header">
+            <h2 id="daily-modal-title">Daily Summary: --</h2>
+            <button class="btn btn-secondary btn-circle" onclick="closeDailyModal()" style="width:30px; height:30px;">×</button>
+        </div>
+        <div class="daily-body">
+            <div class="daily-target-row">
+                <div class="daily-target-col">
+                    <span class="daily-target-label">Daily Target</span>
+                    <input type="number" id="daily-target-input" class="form-control text-mono" style="font-size:1.1rem; padding:4px 8px; width:100%; font-weight:700;" value="0" oninput="updateDailyTargetMetrics()">
+                </div>
+                <div class="daily-target-col">
+                    <span class="daily-target-label">Realized Net P&L</span>
+                    <span class="daily-target-val" id="daily-realized-pnl">$0.00</span>
+                </div>
+                <div class="daily-target-col">
+                    <span class="daily-target-label">Target Progress</span>
+                    <span class="daily-target-val" id="daily-progress-val">0.00</span>
+                </div>
+            </div>
+            
+            <h3 style="font-family: var(--font-display); font-size:1.05rem; margin-top:10px;">Trades on this Day</h3>
+            <div class="daily-trades-list" id="daily-trades-container">
+                <!-- List items -->
+            </div>
+        </div>
+        <div class="drawer-footer">
+            <button class="btn btn-primary" id="daily-modal-add-btn">Add Trade to this Day</button>
+            <button class="btn btn-secondary" onclick="closeDailyModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- Screenshot Preview Lightbox -->
+    <div class="lightbox" id="lightbox-modal">
+        <button class="lightbox-close" onclick="closeLightbox()">×</button>
+        <div class="lightbox-container">
+            <div class="lightbox-image">
+                <img src="" id="lightbox-img" alt="Chart View">
+            </div>
+            <div class="lightbox-sidebar">
+                <div class="lightbox-sidebar-header">
+                    <h3 class="lightbox-sidebar-title" id="lightbox-title">Asset details</h3>
+                    <span class="badge" id="lightbox-badge-outcome">outcome</span>
+                </div>
+                
+                <div class="lightbox-details">
+                    <div class="lightbox-row">
+                        <span class="text-secondary">Execution Date:</span>
+                        <span class="text-mono" id="lightbox-date">--</span>
+                    </div>
+                    <div class="lightbox-row">
+                        <span class="text-secondary">Side / Direction:</span>
+                        <span class="badge" id="lightbox-badge-side">--</span>
+                    </div>
+                    <div class="lightbox-row">
+                        <span class="text-secondary">Entry Price:</span>
+                        <span class="text-mono" id="lightbox-entry">--</span>
+                    </div>
+                    <div class="lightbox-row">
+                        <span class="text-secondary">Exit Price:</span>
+                        <span class="text-mono" id="lightbox-exit">--</span>
+                    </div>
+                    <div class="lightbox-row">
+                        <span class="text-secondary">Net Trade Profit:</span>
+                        <span class="text-mono" id="lightbox-pnl" style="font-weight:700;">--</span>
+                    </div>
+                    <div class="lightbox-row">
+                        <span class="text-secondary">Risk-Reward Ratio:</span>
+                        <span class="text-mono" id="lightbox-rr">--</span>
+                    </div>
+                    <div class="lightbox-row" style="margin-top: 15px;">
+                        <span style="font-weight:600;">Setup Notes / Insights:</span>
+                    </div>
+                    <div class="lightbox-notes" id="lightbox-notes">
+                        <!-- Notes content -->
+                    </div>
+                </div>
+                
+                <div style="flex-grow:1;"></div>
+                
+                <button class="btn btn-primary btn-block" id="lightbox-edit-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <span>Edit Trade Data</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div class="drawer-overlay" id="confirm-modal-overlay" onclick="closeCustomConfirm()"></div>
+    <div class="daily-modal" id="confirm-modal" style="max-width: 400px;">
+        <div class="daily-header">
+            <h2 id="confirm-modal-title" style="color: var(--color-danger)">Delete Log Record?</h2>
+            <button class="btn btn-secondary btn-circle" onclick="closeCustomConfirm()" style="width:30px; height:30px;">×</button>
+        </div>
+        <div class="daily-body" style="padding: 20px; font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5;">
+            Are you sure you want to permanently delete this trade record? This action cannot be undone.
+        </div>
+        <div class="drawer-footer" style="padding: 15px 20px;">
+            <button class="btn btn-secondary" onclick="closeCustomConfirm()">Cancel</button>
+            <button class="btn btn-danger" id="confirm-modal-delete-btn">Delete</button>
+        </div>
+    </div>
+
+    <!-- Custom Mobile Install Guide Modal -->
+    <div class="drawer-overlay" id="install-modal-overlay" onclick="closeInstallGuide()"></div>
+    <div class="daily-modal" id="install-guide-modal" style="max-width: 500px;">
+        <div class="daily-header">
+            <h2 id="install-guide-title">Download App on Mobile</h2>
+            <button class="btn btn-secondary btn-circle" onclick="closeInstallGuide()" style="width:30px; height:30px;">×</button>
+        </div>
+        <div class="daily-body" style="padding: 25px; display: flex; flex-direction: column; gap: 20px;">
+            <p class="settings-info" style="margin-bottom: 5px;">
+                DeltaTrade runs as a Progressive Web App (PWA). You can install it natively on your Android or iOS device in just a few taps.
+            </p>
+
+            <!-- Toggle buttons for OS selection -->
+            <div class="direction-toggle" style="margin-bottom: 5px;">
+                <button type="button" class="dir-btn long active" id="install-tab-android" onclick="switchInstallTab('android')">Android / Chrome</button>
+                <button type="button" class="dir-btn short" id="install-tab-ios" onclick="switchInstallTab('ios')">iOS / Safari</button>
+            </div>
+
+            <!-- Android Instructions -->
+            <div id="install-steps-android" style="display: flex; flex-direction: column; gap: 15px;">
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="ranking-rank" style="background:var(--color-primary); color:#000; width:22px; height:22px; font-size:0.8rem; font-weight:bold;">1</span>
+                    <div style="font-size:0.9rem;">
+                        Open this site in <b>Google Chrome</b> on your Android phone.
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="ranking-rank" style="background:var(--color-primary); color:#000; width:22px; height:22px; font-size:0.8rem; font-weight:bold;">2</span>
+                    <div style="font-size:0.9rem;">
+                        Look for the install banner or click the browser's <b>three dots (⋮)</b> in the top right.
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="ranking-rank" style="background:var(--color-primary); color:#000; width:22px; height:22px; font-size:0.8rem; font-weight:bold;">3</span>
+                    <div style="font-size:0.9rem;">
+                        Tap <b>"Install app"</b> or <b>"Add to Home Screen"</b>.
+                    </div>
+                </div>
+                
+                <!-- Simulated Android UI visual box -->
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 15px; background: rgba(0,0,0,0.2); text-align:center;">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="var(--color-primary)"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+                    <div style="font-size:0.8rem; color:var(--color-primary); font-weight:700; margin-top:8px;">Standalone App Drawer Access</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">Launches in full-screen window with system performance speed.</div>
+                </div>
+            </div>
+
+            <!-- iOS Instructions -->
+            <div id="install-steps-ios" style="display: none; flex-direction: column; gap: 15px;">
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="ranking-rank" style="background:var(--color-secondary); color:#fff; width:22px; height:22px; font-size:0.8rem; font-weight:bold;">1</span>
+                    <div style="font-size:0.9rem;">
+                        Open this site in <b>Safari</b> on your iPhone.
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="ranking-rank" style="background:var(--color-secondary); color:#fff; width:22px; height:22px; font-size:0.8rem; font-weight:bold;">2</span>
+                    <div style="font-size:0.9rem;">
+                        Tap the <b>Share</b> button (rectangle with an arrow pointing up) at the bottom.
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <span class="ranking-rank" style="background:var(--color-secondary); color:#fff; width:22px; height:22px; font-size:0.8rem; font-weight:bold;">3</span>
+                    <div style="font-size:0.9rem;">
+                        Scroll down the share sheet menu and tap <b>"Add to Home Screen"</b>.
+                    </div>
+                </div>
+                
+                <!-- Simulated iOS UI visual box -->
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 15px; background: rgba(0,0,0,0.2); text-align:center;">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="var(--color-secondary)"><path d="M16 5l-1.42 1.42L18.16 10H8v2h10.16l-3.58 3.58L16 17l6-6-6-6zM4 19h10v2H4c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h10v2H4v14z"/></svg>
+                    <div style="font-size:0.8rem; color:var(--color-secondary); font-weight:700; margin-top:8px;">Home Screen Launcher Icon</div>
+                    <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">Runs in standalone viewport layout like native App store apps.</div>
+                </div>
+            </div>
+        </div>
+        <div class="drawer-footer">
+            <button class="btn btn-secondary" onclick="closeInstallGuide()">Close</button>
+            <button class="btn btn-primary" id="install-guide-trigger-btn" style="display:none;">Launch Native Prompt</button>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="app-toast">
+        <div class="toast-icon" id="app-toast-icon"></div>
+        <span id="app-toast-msg">Database loaded successfully!</span>
+    </div>
+
+    <!-- Core App Logic Javascript -->
+    <script>
+        // --- 1. PROMISE-BASED INDEXEDDB STORAGE SERVICE ---
+        const DB = {
+            dbName: 'DeltaTradeDB',
+            dbVersion: 1,
+            db: null,
+
+            init() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, this.dbVersion);
+                    request.onerror = (e) => reject(e);
+                    request.onsuccess = (e) => {
+                        this.db = e.target.result;
+                        resolve(this.db);
+                    };
+                    request.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        
+                        if (!db.objectStoreNames.contains('trades')) {
+                            const tradeStore = db.createObjectStore('trades', { keyPath: 'id', autoIncrement: true });
+                            tradeStore.createIndex('date', 'date', { unique: false });
+                            tradeStore.createIndex('symbol', 'symbol', { unique: false });
+                            tradeStore.createIndex('status', 'status', { unique: false });
+                            tradeStore.createIndex('strategy', 'strategy', { unique: false });
+                            tradeStore.createIndex('pnl', 'pnl', { unique: false });
+                        }
+                        
+                        if (!db.objectStoreNames.contains('settings')) {
+                            db.createObjectStore('settings', { keyPath: 'key' });
+                        }
+                    };
+                });
+            },
+
+            getAllTrades() {
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['trades'], 'readonly');
+                    const store = transaction.objectStore('trades');
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            saveTrade(trade) {
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['trades'], 'readwrite');
+                    const store = transaction.objectStore('trades');
+                    
+                    trade.pnl = parseFloat(trade.pnl) || 0;
+                    trade.entryPrice = parseFloat(trade.entryPrice) || 0;
+                    trade.exitPrice = parseFloat(trade.exitPrice) || 0;
+                    trade.quantity = parseFloat(trade.quantity) || 0;
+                    trade.fees = parseFloat(trade.fees) || 0;
+                    trade.leverage = parseFloat(trade.leverage) || 1;
+                    
+                    let request;
+                    if (trade.id) {
+                        request = store.put(trade);
+                    } else {
+                        request = store.add(trade);
+                    }
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            deleteTrade(id) {
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['trades'], 'readwrite');
+                    const store = transaction.objectStore('trades');
+                    const request = store.delete(id);
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            getSetting(key, defaultValue = null) {
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['settings'], 'readonly');
+                    const store = transaction.objectStore('settings');
+                    const request = store.get(key);
+                    request.onsuccess = () => {
+                        resolve(request.result ? request.result.value : defaultValue);
+                    };
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            saveSetting(key, value) {
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['settings'], 'readwrite');
+                    const store = transaction.objectStore('settings');
+                    const request = store.put({ key, value });
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            clearAll() {
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['trades', 'settings'], 'readwrite');
+                    transaction.objectStore('trades').clear();
+                    transaction.objectStore('settings').clear();
+                    transaction.oncomplete = () => resolve();
+                    transaction.onerror = () => reject(transaction.error);
+                });
+            }
+        };
+
+        // --- 2. LEGACY DATA MIGRATION ---
+        async function migrateLegacyData() {
+            const isMigrated = localStorage.getItem('deltatrade_migrated');
+            if (isMigrated === 'true') return;
+
+            console.log("Checking legacy data migration in LocalStorage...");
+            const legacyKeys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (/^\d+-\d+-\d+$/.test(key)) {
+                    legacyKeys.push(key);
+                }
+            }
+
+            if (legacyKeys.length === 0) {
+                localStorage.setItem('deltatrade_migrated', 'true');
+                return;
+            }
+
+            showToast("Migrating legacy journal files to database...", "info");
+            let dailyTargets = await DB.getSetting('daily_targets', {});
+            
+            for (const key of legacyKeys) {
+                try {
+                    const data = JSON.parse(localStorage.getItem(key));
+                    if (!data) continue;
+                    
+                    const parts = key.split('-');
+                    const day = parseInt(parts[0]);
+                    const month = parseInt(parts[1]); 
+                    const year = parseInt(parts[2]);
+                    
+                    const formattedDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    
+                    if (data.target && parseFloat(data.target) > 0) {
+                        dailyTargets[formattedDate] = parseFloat(data.target);
+                    }
+                    
+                    if (Array.isArray(data.trades)) {
+                        for (const t of data.trades) {
+                            const trade = {
+                                date: formattedDate,
+                                time: "00:00",
+                                symbol: (t.asset || 'UNKNOWN').toUpperCase(),
+                                side: t.status === 'win' || t.status === 'be' ? 'long' : 'short',
+                                entryPrice: 0,
+                                exitPrice: 0,
+                                quantity: 1,
+                                fees: 0,
+                                pnl: parseFloat(t.pnl) || 0,
+                                status: t.status === 'be' ? 'be' : (t.status === 'hedge' ? 'hedge' : (parseFloat(t.pnl) >= 0 ? 'win' : 'loss')),
+                                strategy: 'Legacy Data',
+                                notes: t.note || '',
+                                screenshot: t.img || ''
+                            };
+                            await DB.saveTrade(trade);
+                        }
+                    }
+                } catch (err) {
+                    console.error("Migration failed for item:", key, err);
+                }
+            }
+
+            await DB.saveSetting('daily_targets', dailyTargets);
+            localStorage.setItem('deltatrade_migrated', 'true');
+            showToast("Legacy data successfully migrated!", "success");
+        }
+
+        // --- 3. APP GLOBAL STATE ---
+        let tradesState = [];
+        let dailyTargetsState = {};
+        
+        let currentCalendarDate = new Date();
+        let selectedCalendarDay = null; // format YYYY-MM-DD
+        
+        let activeTab = 'dashboard';
+        
+        let ledgerFilters = {
+            search: '',
+            side: 'all',
+            status: 'all',
+            strategy: 'all',
+            startDate: '',
+            endDate: ''
+        };
+        let ledgerSort = {
+            column: 'date',
+            direction: 'desc'
+        };
+        let ledgerPagination = {
+            currentPage: 1,
+            pageSize: 10
+        };
+
+        let currentActiveDirection = 'long';
+        let currentUploadedImageBase64 = '';
+
+        // ChartJS Instances
+        let chartEquity = null;
+        let chartOutcomes = null;
+        let chartSymbols = null;
+        let chartStrategies = null;
+
+        // PWA Install Prompt State
+        let deferredPrompt;
+
+        // --- 4. APP INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Start clock
+            setInterval(updateClock, 1000);
+            updateClock();
+            
+            // Initialize Database
+            try {
+                await DB.init();
+                await migrateLegacyData();
+                await reloadDataFromStorage();
+
+                // Request persistent storage quota
+                if (navigator.storage && navigator.storage.persist) {
+                    navigator.storage.persist().then(granted => {
+                        if (granted) console.log("Storage persistence granted!");
+                        else console.log("Storage persistence denied.");
+                    });
+                }
+                
+                // Set default dates on forms
+                document.getElementById('trade-date').value = getTodayString();
+                
+                // Show default page views
+                switchTab('dashboard');
+                showToast("System loaded and ready.", "success");
+            } catch (err) {
+                console.error("IndexedDB failed to load:", err);
+                showToast("Database failed to initialize. Storing local offline files only.", "error");
+            }
+
+            // Clipboard Paste support for screenshots
+            window.addEventListener('paste', handleClipboardPaste);
+            
+            // Register service worker if supported
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log("Service Worker registered!"))
+                    .catch(err => console.log("Service Worker registration failed:", err));
+            }
+        });
+
+        // PWA Install Banner Listener
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('pwa-install-btn');
+            if(installBtn) installBtn.style.display = 'inline-flex';
+        });
+
+        const installBtn = document.getElementById('pwa-install-btn');
+        if(installBtn) {
+            installBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    console.log(`PWA installation outcome: ${outcome}`);
+                    deferredPrompt = null;
+                    installBtn.style.display = 'none';
+                } else {
+                    openInstallGuide();
+                }
+            });
+        }
+
+        // Clock display helper
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
+            document.getElementById('header-clock').innerText = timeStr;
+        }
+
+        // Reload central data from DB
+        async function reloadDataFromStorage() {
+            tradesState = await DB.getAllTrades();
+            dailyTargetsState = await DB.getSetting('daily_targets', {});
+            
+            // Sort state initially by date desc
+            sortTradesArray();
+            
+            // Refresh strategy lists in filters
+            populateStrategyFilters();
+        }
+
+        function sortTradesArray() {
+            tradesState.sort((a, b) => {
+                const dateTimeA = new Date(`${a.date}T${a.time || '00:00'}`);
+                const dateTimeB = new Date(`${b.date}T${b.time || '00:00'}`);
+                return dateTimeB - dateTimeA;
+            });
+        }
+
+        function populateStrategyFilters() {
+            const select = document.getElementById('filter-strategy');
+            const currentSelected = select.value;
+            select.innerHTML = '<option value="all">All Strategies</option>';
+            
+            const strategies = [...new Set(tradesState.map(t => t.strategy).filter(Boolean))];
+            strategies.sort().forEach(strat => {
+                const opt = document.createElement('option');
+                opt.value = strat.toLowerCase();
+                opt.innerText = strat;
+                select.appendChild(opt);
+            });
+            
+            select.value = currentSelected;
+        }
+
+        // --- 5. TABS / VIEW NAVIGATION ROUTER ---
+        function switchTab(tabId) {
+            activeTab = tabId;
+            
+            // Update Active buttons classes (Desktop and Mobile)
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.toggle('active', el.getAttribute('data-tab') === tabId);
+            });
+            document.querySelectorAll('.mobile-nav-item').forEach(el => {
+                el.classList.toggle('active', el.getAttribute('data-tab') === tabId);
+            });
+
+            // Toggle active visibility of tabs
+            document.querySelectorAll('.tab-view').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            const targetView = document.getElementById(`view-${tabId}`);
+            if (targetView) targetView.classList.add('active');
+
+            // Render views dynamically
+            if (tabId === 'dashboard') {
+                document.getElementById('page-title').innerText = "Analytics Dashboard";
+                document.getElementById('header-subtitle').innerText = "Performance metrics and trade analysis portal.";
+                renderDashboard();
+            } else if (tabId === 'calendar') {
+                document.getElementById('page-title').innerText = "Performance Calendar";
+                document.getElementById('header-subtitle').innerText = "Check your trading days performance visual layout.";
+                renderCalendar();
+            } else if (tabId === 'logs') {
+                document.getElementById('page-title').innerText = "Trade Ledger";
+                document.getElementById('header-subtitle').innerText = "Check, search, filter and edit your trade entries.";
+                renderLedgerTable();
+            } else if (tabId === 'gallery') {
+                document.getElementById('page-title').innerText = "Visual Gallery";
+                document.getElementById('header-subtitle').innerText = "Chart screenshots attached to your logs.";
+                renderGallery();
+            } else if (tabId === 'settings') {
+                document.getElementById('page-title').innerText = "Database Settings";
+                document.getElementById('header-subtitle').innerText = "Operations to backup, restore, clear and download CSV files.";
+            }
+        }
+
+        // --- 6. DASHBOARD TAB RENDERING ---
+        function renderDashboard() {
+            // General Stats Calculation
+            const totalTrades = tradesState.length;
+            let netPnl = 0;
+            let totalWins = 0;
+            let totalLosses = 0;
+            let totalBE = 0;
+            let totalHedge = 0;
+            
+            let grossProfits = 0;
+            let grossLosses = 0;
+            
+            let maxWin = 0;
+            let maxLoss = 0;
+            let volumeTotal = 0;
+
+            tradesState.forEach(trade => {
+                const p = parseFloat(trade.pnl) || 0;
+                netPnl += p;
+
+                if (p > maxWin) maxWin = p;
+                if (p < maxLoss) maxLoss = p;
+
+                if (p > 0) {
+                    grossProfits += p;
+                } else if (p < 0) {
+                    grossLosses += Math.abs(p);
+                }
+
+                // Count stats outcomes
+                if (trade.status === 'win') totalWins++;
+                else if (trade.status === 'loss') totalLosses++;
+                else if (trade.status === 'be') totalBE++;
+                else if (trade.status === 'hedge') totalHedge++;
+
+                // Volume calculation: (EntryPrice * Qty)
+                volumeTotal += (parseFloat(trade.entryPrice) || 0) * (parseFloat(trade.quantity) || 0);
+            });
+
+            const winRate = totalTrades > 0 ? ((totalWins / totalTrades) * 100).toFixed(1) : "0.0";
+            const avgPnl = totalTrades > 0 ? (netPnl / totalTrades).toFixed(2) : "0.00";
+            const profitFactor = grossLosses > 0 ? (grossProfits / grossLosses).toFixed(2) : (grossProfits > 0 ? "99.99" : "0.00");
+
+            // Update UI widgets
+            updateMetricCard('card-net-pnl', netPnl, `$${netPnl.toFixed(2)}`, netPnl >= 0);
+            updateMetricCard('card-win-rate', winRate, `${winRate}%`, parseFloat(winRate) >= 50, `${totalWins} Wins of ${totalTrades} Trades`);
+            updateMetricCard('card-profit-factor', profitFactor, profitFactor, parseFloat(profitFactor) >= 1.5);
+            updateMetricCard('card-avg-pnl', avgPnl, `$${parseFloat(avgPnl).toFixed(2)}`, parseFloat(avgPnl) >= 0);
+            
+            document.querySelector('#card-max-win .metric-value').innerText = `+$${maxWin.toFixed(2)}`;
+            document.querySelector('#card-max-loss .metric-value').innerText = `-$${Math.abs(maxLoss).toFixed(2)}`;
+            document.querySelector('#card-turnover .metric-value').innerText = `$${volumeTotal.toFixed(2)}`;
+            document.querySelector('#card-total-trades .metric-value').innerText = totalTrades;
+
+            // Render Recent Trades Table (Last 5)
+            const recentTbody = document.getElementById('recent-trades-tbody');
+            recentTbody.innerHTML = '';
+            
+            const recent5 = tradesState.slice(0, 5);
+            if (recent5.length === 0) {
+                recentTbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">No trades logged. Click Log New Trade to start!</td></tr>`;
+            } else {
+                recent5.forEach(trade => {
+                    const row = document.createElement('tr');
+                    
+                    const sideClass = trade.side === 'long' ? 'badge-long' : 'badge-short';
+                    const sideLabel = trade.side === 'long' ? 'Long' : 'Short';
+                    const outcomeClass = `badge-${trade.status}`;
+                    const outcomeLabel = getOutcomeLabel(trade.status);
+                    
+                    const pnlVal = parseFloat(trade.pnl) || 0;
+                    const pnlClass = pnlVal >= 0 ? 'trend-up' : 'trend-down';
+                    const pnlSign = pnlVal > 0 ? '+' : '';
+
+                    row.innerHTML = `
+                        <td>${formatDateString(trade.date)}</td>
+                        <td class="text-mono" style="font-weight:600;">${trade.symbol.toUpperCase()}</td>
+                        <td><span class="badge ${sideClass}">${sideLabel}</span></td>
+                        <td class="text-mono">$${(parseFloat(trade.entryPrice) || 0).toFixed(2)}</td>
+                        <td class="text-mono">$${(parseFloat(trade.exitPrice) || 0).toFixed(2)}</td>
+                        <td class="text-mono ${pnlClass}" style="font-weight:700;">${pnlSign}$${pnlVal.toFixed(2)}</td>
+                        <td><span class="badge ${outcomeClass}">${outcomeLabel}</span></td>
+                    `;
+                    recentTbody.appendChild(row);
+                });
+            }
+
+            // Draw Charts
+            buildDashboardCharts();
+        }
+
+        function updateMetricCard(id, numericVal, displayString, isGood, subtitle = null) {
+            const card = document.getElementById(id);
+            const valEl = card.querySelector('.metric-value');
+            const subEl = card.querySelector('.metric-sub');
+            
+            valEl.innerText = displayString;
+            
+            // Adjust card classes
+            card.classList.remove('success', 'danger', 'primary', 'secondary');
+            
+            if (id === 'card-net-pnl' || id === 'card-avg-pnl') {
+                if (numericVal >= 0) {
+                    card.classList.add('success');
+                    valEl.style.color = 'var(--color-success)';
+                    subEl.innerHTML = '<span class="trend-up">▲</span> Profitable curve';
+                } else {
+                    card.classList.add('danger');
+                    valEl.style.color = 'var(--color-danger)';
+                    subEl.innerHTML = '<span class="trend-down">▼</span> Unprofitable curve';
+                }
+            } else if (id === 'card-win-rate') {
+                card.classList.add('primary');
+                if (subtitle) subEl.innerText = subtitle;
+            } else if (id === 'card-profit-factor') {
+                card.classList.add('secondary');
+            }
+        }
+
+        // --- 7. CHARTS RENDERING CODE (CHART.JS) ---
+        function buildDashboardCharts() {
+            // Destroy existing charts to reload
+            if (chartEquity) chartEquity.destroy();
+            if (chartOutcomes) chartOutcomes.destroy();
+            if (chartSymbols) chartSymbols.destroy();
+            if (chartStrategies) chartStrategies.destroy();
+
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+
+            // Data extraction for Equity Curve (Cumulative P&L over time)
+            // Trades are currently sorted newest first, so we reverse it to build the historical equity timeline
+            const chronTrades = [...tradesState].reverse();
+            
+            let cumulative = 0;
+            const equityData = [];
+            const equityLabels = [];
+            
+            equityData.push(0);
+            equityLabels.push("Start");
+
+            chronTrades.forEach((t, i) => {
+                cumulative += parseFloat(t.pnl) || 0;
+                equityData.push(cumulative);
+                equityLabels.push(`#${i+1} ${t.symbol}`);
+            });
+
+            // 1. Equity Curve Chart
+            const ctxEquity = document.getElementById('chart-equity').getContext('2d');
+            const gradientCyan = ctxEquity.createLinearGradient(0, 0, 0, 300);
+            gradientCyan.addColorStop(0, 'rgba(0, 242, 254, 0.2)');
+            gradientCyan.addColorStop(1, 'rgba(0, 242, 254, 0)');
+
+            chartEquity = new Chart(ctxEquity, {
+                type: 'line',
+                data: {
+                    labels: equityLabels,
+                    datasets: [{
+                        label: 'Net Account Balance ($)',
+                        data: equityData,
+                        borderColor: '#00f2fe',
+                        borderWidth: 2,
+                        fill: true,
+                        backgroundColor: gradientCyan,
+                        tension: 0.2,
+                        pointRadius: chronTrades.length > 50 ? 0 : 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#00f2fe'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { font: { family: "'Fira Code', monospace" } }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Outcome Distribution Chart (Doughnut)
+            let winCount = 0, lossCount = 0, beCount = 0, hedgeCount = 0;
+            tradesState.forEach(t => {
+                if (t.status === 'win') winCount++;
+                else if (t.status === 'loss') lossCount++;
+                else if (t.status === 'be') beCount++;
+                else if (t.status === 'hedge') hedgeCount++;
+            });
+
+            const ctxOutcomes = document.getElementById('chart-outcomes').getContext('2d');
+            chartOutcomes = new Chart(ctxOutcomes, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Wins', 'Losses', 'Break Even', 'Hedges'],
+                    datasets: [{
+                        data: [winCount, lossCount, beCount, hedgeCount],
+                        backgroundColor: ['#00e676', '#ff1744', '#475569', '#ffb300'],
+                        borderColor: '#0c101b',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 15, boxWidth: 12 }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // 3. Performance by Symbol (Bar Chart)
+            const symMap = {};
+            tradesState.forEach(t => {
+                const sym = t.symbol.toUpperCase();
+                if (!symMap[sym]) symMap[sym] = 0;
+                symMap[sym] += parseFloat(t.pnl) || 0;
+            });
+
+            // Sort symbols by absolute performance and slice top 10
+            const sortedSymbols = Object.entries(symMap)
+                .sort((a, b) => b[1] - a[1]);
+            
+            const symLabels = sortedSymbols.map(x => x[0]);
+            const symValues = sortedSymbols.map(x => x[1]);
+            const symBgColors = symValues.map(v => v >= 0 ? 'rgba(0, 230, 118, 0.6)' : 'rgba(255, 23, 68, 0.6)');
+            const symBorderColors = symValues.map(v => v >= 0 ? '#00e676' : '#ff1744');
+
+            const ctxSymbols = document.getElementById('chart-symbols').getContext('2d');
+            chartSymbols = new Chart(ctxSymbols, {
+                type: 'bar',
+                data: {
+                    labels: symLabels.length ? symLabels : ['None'],
+                    datasets: [{
+                        data: symValues.length ? symValues : [0],
+                        backgroundColor: symBgColors.length ? symBgColors : ['#475569'],
+                        borderColor: symBorderColors.length ? symBorderColors : ['#475569'],
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { font: { family: "'Fira Code', monospace" } }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 4. Performance by Strategy (Horizontal Bar Chart)
+            const stratStats = {}; // { 'Breakout': { total: 0, wins: 0 } }
+            tradesState.forEach(t => {
+                const strat = t.strategy || 'Uncategorized';
+                if (!stratStats[strat]) {
+                    stratStats[strat] = { total: 0, wins: 0 };
+                }
+                stratStats[strat].total++;
+                if (t.status === 'win') {
+                    stratStats[strat].wins++;
+                }
+            });
+
+            const stratLabels = [];
+            const stratWinRates = [];
+            Object.entries(stratStats).forEach(([strat, val]) => {
+                stratLabels.push(strat);
+                stratWinRates.push(((val.wins / val.total) * 100).toFixed(1));
+            });
+
+            const ctxStrategies = document.getElementById('chart-strategies').getContext('2d');
+            chartStrategies = new Chart(ctxStrategies, {
+                type: 'bar',
+                data: {
+                    labels: stratLabels.length ? stratLabels : ['None'],
+                    datasets: [{
+                        data: stratWinRates.length ? stratWinRates : [0],
+                        backgroundColor: 'rgba(168, 85, 247, 0.5)',
+                        borderColor: '#a855f7',
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            max: 100,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { font: { family: "'Fira Code', monospace" }, callback: v => v + '%' }
+                        },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // --- 8. CALENDAR RENDERING ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const title = document.getElementById('calendar-month-year');
+            
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+            
+            title.innerText = currentCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            grid.innerHTML = '';
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            // Render empty cells for leading weekdays
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-day empty';
+                grid.appendChild(emptyCell);
+            }
+
+            // Gather all trades mapped to their dates
+            const calendarTradesMap = {};
+            tradesState.forEach(trade => {
+                if (!calendarTradesMap[trade.date]) calendarTradesMap[trade.date] = [];
+                calendarTradesMap[trade.date].push(trade);
+            });
+
+            const todayStr = getTodayString();
+
+            // Render day cells
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayTrades = calendarTradesMap[dateKey] || [];
+                const dayPnl = dayTrades.reduce((sum, t) => sum + (parseFloat(t.pnl) || 0), 0);
+
+                const dayCell = document.createElement('div');
+                dayCell.className = 'calendar-day';
+                if (dateKey === todayStr) dayCell.classList.add('today');
+
+                // Daily P&L Indicator HTML
+                let pnlHtml = '';
+                if (dayTrades.length > 0) {
+                    const statusClass = dayPnl > 0 ? 'profit' : (dayPnl < 0 ? 'loss' : 'neutral');
+                    const sign = dayPnl > 0 ? '+' : '';
+                    pnlHtml = `<div class="day-pnl ${statusClass}">${sign}$${dayPnl.toFixed(2)}</div>`;
+                }
+
+                dayCell.innerHTML = `
+                    <div class="day-num">${day}</div>
+                    ${pnlHtml}
+                `;
+                dayCell.onclick = () => openDailyModal(dateKey);
+                grid.appendChild(dayCell);
+            }
+
+            // Draw Rankings Sidebar
+            renderCalendarRankings();
+        }
+
+        function changeMonth(dir) {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + dir);
+            renderCalendar();
+        }
+
+        function setTodayCalendar() {
+            currentCalendarDate = new Date();
+            renderCalendar();
+        }
+
+        function renderCalendarRankings() {
+            // Profit & Loss rankings of Symbols
+            const symMap = {};
+            tradesState.forEach(t => {
+                const sym = t.symbol.toUpperCase();
+                if (!symMap[sym]) symMap[sym] = 0;
+                symMap[sym] += parseFloat(t.pnl) || 0;
+            });
+
+            const sorted = Object.entries(symMap).sort((a, b) => b[1] - a[1]);
+            
+            // Profitable Instruments List (Top 5)
+            const profitList = document.getElementById('ranking-list-profit');
+            profitList.innerHTML = '';
+            const winners = sorted.filter(x => x[1] > 0).slice(0, 5);
+            
+            if (winners.length === 0) {
+                profitList.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.85rem; padding: 10px;">No profit logs recorded.</div>';
+            } else {
+                winners.forEach(([sym, pnl], idx) => {
+                    profitList.innerHTML += `
+                        <div class="ranking-item">
+                            <span class="ranking-rank">${idx+1}</span>
+                            <span class="ranking-asset">${sym}</span>
+                            <span class="ranking-pnl text-mono" style="color:var(--color-success)">+$${pnl.toFixed(2)}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            // Loss Instruments List (Worst 5)
+            const lossList = document.getElementById('ranking-list-loss');
+            lossList.innerHTML = '';
+            const losers = [...sorted].reverse().filter(x => x[1] < 0).slice(0, 5);
+            
+            if (losers.length === 0) {
+                lossList.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.85rem; padding: 10px;">No loss logs recorded.</div>';
+            } else {
+                losers.forEach(([sym, pnl], idx) => {
+                    lossList.innerHTML += `
+                        <div class="ranking-item">
+                            <span class="ranking-rank">${idx+1}</span>
+                            <span class="ranking-asset">${sym}</span>
+                            <span class="ranking-pnl text-mono" style="color:var(--color-danger)">-$${Math.abs(pnl).toFixed(2)}</span>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        // --- 9. DAILY POPUP DETAILS LOGIC ---
+        function openDailyModal(dateStr) {
+            selectedCalendarDay = dateStr;
+            
+            const dateObj = new Date(`${dateStr}T12:00:00`);
+            document.getElementById('daily-modal-title').innerText = `Daily Summary: ${dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`;
+            
+            // Load Target
+            const savedTarget = dailyTargetsState[dateStr] || 0;
+            document.getElementById('daily-target-input').value = savedTarget;
+            
+            // Render specific day trades
+            renderDailyModalTradesList();
+            
+            // Show Overlay & Modal
+            document.getElementById('daily-modal-overlay').classList.add('active');
+            const modal = document.getElementById('daily-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('active'), 10);
+            
+            // Add Trade button configuration
+            document.getElementById('daily-modal-add-btn').onclick = () => {
+                closeDailyModal();
+                openLogger({ date: dateStr });
+            };
+        }
+
+        function closeDailyModal() {
+            document.getElementById('daily-modal-overlay').classList.remove('active');
+            const modal = document.getElementById('daily-modal');
+            modal.classList.remove('active');
+            setTimeout(() => modal.style.display = 'none', 200);
+        }
+
+        function renderDailyModalTradesList() {
+            const container = document.getElementById('daily-trades-container');
+            container.innerHTML = '';
+            
+            const filteredTrades = tradesState.filter(t => t.date === selectedCalendarDay);
+            let totalPnl = 0;
+            
+            if (filteredTrades.length === 0) {
+                container.innerHTML = '<div style="color: var(--text-secondary); text-align: center; font-size: 0.85rem; padding: 20px;">No trades recorded on this day.</div>';
+            } else {
+                filteredTrades.forEach(trade => {
+                    const item = document.createElement('div');
+                    item.className = 'daily-trade-item';
+                    
+                    const sideClass = trade.side === 'long' ? 'badge-long' : 'badge-short';
+                    const sideText = trade.side === 'long' ? 'Buy' : 'Sell';
+                    const pnlVal = parseFloat(trade.pnl) || 0;
+                    totalPnl += pnlVal;
+                    
+                    const pnlClass = pnlVal >= 0 ? 'trend-up' : 'trend-down';
+                    const pnlSign = pnlVal > 0 ? '+' : '';
+
+                    item.innerHTML = `
+                        <div class="daily-trade-meta">
+                            <span class="text-mono" style="font-weight:700;">${trade.time || '--:--'}</span>
+                            <span class="text-mono" style="font-weight:600;">${trade.symbol.toUpperCase()}</span>
+                            <span class="badge ${sideClass}">${sideText}</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span class="text-mono ${pnlClass}" style="font-weight:700; margin-right: 8px;">${pnlSign}$${pnlVal.toFixed(2)}</span>
+                            <button class="btn-table-action" onclick="editTradeFromDaily(${trade.id})" title="Edit Log">
+                                <svg viewBox="0 0 24 24"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.07,6.19L3,17.25Z"/></svg>
+                            </button>
+                            <button class="btn-table-action" onclick="deleteTradeRecordFromDaily(${trade.id})" title="Delete Log" style="color: var(--color-danger)">
+                                <svg viewBox="0 0 24 24"><path d="M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z"/></svg>
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+            
+            // Set realized pnl
+            const realizedEl = document.getElementById('daily-realized-pnl');
+            realizedEl.innerText = `${totalPnl >= 0 ? '' : '-'}$${Math.abs(totalPnl).toFixed(2)}`;
+            realizedEl.style.color = totalPnl >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
+            
+            updateDailyTargetMetrics();
+        }
+
+        async function updateDailyTargetMetrics() {
+            const target = parseFloat(document.getElementById('daily-target-input').value) || 0;
+            
+            // Save target directly into settings DB structure
+            if (selectedCalendarDay) {
+                dailyTargetsState[selectedCalendarDay] = target;
+                await DB.saveSetting('daily_targets', dailyTargetsState);
+                
+                // Trigger Calendar render in background to display changes
+                renderCalendar();
+            }
+
+            const realizedVal = tradesState
+                .filter(t => t.date === selectedCalendarDay)
+                .reduce((sum, t) => sum + (parseFloat(t.pnl) || 0), 0);
+            
+            const progressEl = document.getElementById('daily-progress-val');
+            
+            if (target <= 0) {
+                progressEl.innerText = "Target N/A";
+                progressEl.style.color = 'var(--text-secondary)';
+            } else if (realizedVal >= target) {
+                progressEl.innerText = "Target Hit! 🎉";
+                progressEl.style.color = 'var(--color-success)';
+            } else {
+                const remaining = target - realizedVal;
+                progressEl.innerText = `$${remaining.toFixed(2)} left`;
+                progressEl.style.color = 'var(--color-warning)';
+            }
+        }
+
+        function editTradeFromDaily(id) {
+            closeDailyModal();
+            const trade = tradesState.find(t => t.id === id);
+            if(trade) openLogger(trade);
+        }
+
+        // --- 10. ADVANCED LEDGER TABLE (LOGS TAB) ---
+        function renderLedgerTable() {
+            const tbody = document.getElementById('ledger-tbody');
+            tbody.innerHTML = '';
+
+            // Apply searching, filtering, and sorting processes
+            let processed = [...tradesState];
+
+            // Search Filter
+            if (ledgerFilters.search.trim()) {
+                const q = ledgerFilters.search.toLowerCase();
+                processed = processed.filter(t => 
+                    t.symbol.toLowerCase().includes(q) || 
+                    (t.strategy && t.strategy.toLowerCase().includes(q)) ||
+                    (t.notes && t.notes.toLowerCase().includes(q))
+                );
+            }
+
+            // Direction Filter
+            if (ledgerFilters.side !== 'all') {
+                processed = processed.filter(t => t.side === ledgerFilters.side);
+            }
+
+            // Outcome Filter
+            if (ledgerFilters.status !== 'all') {
+                processed = processed.filter(t => t.status === ledgerFilters.status);
+            }
+
+            // Strategy Filter
+            if (ledgerFilters.strategy !== 'all') {
+                processed = processed.filter(t => t.strategy && t.strategy.toLowerCase() === ledgerFilters.strategy);
+            }
+
+            // Date Filters
+            if (ledgerFilters.startDate) {
+                processed = processed.filter(t => t.date >= ledgerFilters.startDate);
+            }
+            if (ledgerFilters.endDate) {
+                processed = processed.filter(t => t.date <= ledgerFilters.endDate);
+            }
+
+            // Apply Sort
+            const col = ledgerSort.column;
+            const dir = ledgerSort.direction === 'asc' ? 1 : -1;
+            
+            processed.sort((a, b) => {
+                let valA = a[col];
+                let valB = b[col];
+                
+                // Parse numbers/dates for precise sorting
+                if (col === 'pnl' || col === 'entryPrice' || col === 'exitPrice' || col === 'quantity' || col === 'fees') {
+                    valA = parseFloat(valA) || 0;
+                    valB = parseFloat(valB) || 0;
+                } else if (col === 'date') {
+                    valA = new Date(`${a.date}T${a.time || '00:00'}`);
+                    valB = new Date(`${b.date}T${b.time || '00:00'}`);
+                } else {
+                    valA = String(valA).toLowerCase();
+                    valB = String(valB).toLowerCase();
+                }
+
+                if (valA < valB) return -1 * dir;
+                if (valA > valB) return 1 * dir;
+                return 0;
+            });
+
+            // Apply Pagination
+            const total = processed.length;
+            const startIdx = (ledgerPagination.currentPage - 1) * ledgerPagination.pageSize;
+            const endIdx = Math.min(startIdx + ledgerPagination.pageSize, total);
+            
+            const paginated = processed.slice(startIdx, endIdx);
+
+            // Update pagination text & buttons
+            document.getElementById('pagination-info').innerText = total > 0 
+                ? `Showing ${startIdx + 1}-${endIdx} of ${total} trades` 
+                : "Showing 0-0 of 0 trades";
+            
+            document.getElementById('btn-page-prev').disabled = ledgerPagination.currentPage === 1;
+            document.getElementById('btn-page-next').disabled = endIdx >= total;
+
+            if (paginated.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 40px; color: var(--text-secondary);">No trades found matching selected criteria.</td></tr>`;
+                return;
+            }
+
+            paginated.forEach(trade => {
+                const tr = document.createElement('tr');
+                
+                const sideClass = trade.side === 'long' ? 'badge-long' : 'badge-short';
+                const sideText = trade.side === 'long' ? 'Long' : 'Short';
+                const outcomeClass = `badge-${trade.status}`;
+                const outcomeLabel = getOutcomeLabel(trade.status);
+                
+                const pnlVal = parseFloat(trade.pnl) || 0;
+                const pnlClass = pnlVal >= 0 ? 'trend-up' : 'trend-down';
+                const pnlSign = pnlVal > 0 ? '+' : '';
+
+                // Attachment check
+                const hasChart = trade.screenshot && trade.screenshot.length > 50;
+                const chartButton = hasChart 
+                    ? `<button class="btn-table-action" onclick="viewTradeScreenshot(${trade.id})" title="View Chart Screenshot" style="color: var(--color-primary)">
+                        <svg viewBox="0 0 24 24"><path d="M21,19V5C21,3.89 20.1,3 19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19M8.5,13.5L11,16.5L14.5,12L19,18H5L8.5,13.5Z"/></svg>
+                       </button>`
+                    : '<span style="color:var(--text-muted); font-size:0.75rem;">None</span>';
+
+                tr.innerHTML = `
+                    <td class="text-mono" style="white-space:nowrap;">${formatDateString(trade.date)} <span style="color:var(--text-muted); font-size:0.75rem;">${trade.time || ''}</span></td>
+                    <td class="text-mono" style="font-weight:700; text-transform:uppercase;">${trade.symbol}</td>
+                    <td><span class="badge ${sideClass}">${sideText}</span></td>
+                    <td class="text-mono">$${(parseFloat(trade.entryPrice) || 0).toFixed(2)}</td>
+                    <td class="text-mono">$${(parseFloat(trade.exitPrice) || 0).toFixed(2)}</td>
+                    <td class="text-mono ${pnlClass}" style="font-weight:700;">${pnlSign}$${pnlVal.toFixed(2)}</td>
+                    <td><span class="badge ${outcomeClass}">${outcomeLabel}</span></td>
+                    <td>${trade.strategy || '<span style="color:var(--text-muted)">-</span>'}</td>
+                    <td style="text-align:center;">${chartButton}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="btn-table-action" onclick="editTradeRecord(${trade.id})" title="Edit Log">
+                            <svg viewBox="0 0 24 24"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.07,6.19L3,17.25Z"/></svg>
+                        </button>
+                        <button class="btn-table-action" onclick="deleteTradeRecord(${trade.id})" title="Delete Log" style="color: var(--color-danger)">
+                            <svg viewBox="0 0 24 24"><path d="M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z"/></svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function sortLedger(col) {
+            if (ledgerSort.column === col) {
+                ledgerSort.direction = ledgerSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                ledgerSort.column = col;
+                ledgerSort.direction = 'desc';
+            }
+
+            // Reset sort headers indicators UI
+            document.querySelectorAll('.ledger-table th .sort-icon').forEach(el => el.innerText = '');
+            const activeIndicator = document.getElementById(`sort-${col}`);
+            if(activeIndicator) {
+                activeIndicator.innerText = ledgerSort.direction === 'asc' ? '▲' : '▼';
+            }
+
+            ledgerPagination.currentPage = 1;
+            renderLedgerTable();
+        }
+
+        function applyLedgerFilters() {
+            ledgerFilters.search = document.getElementById('filter-search').value;
+            ledgerFilters.side = document.getElementById('filter-side').value;
+            ledgerFilters.status = document.getElementById('filter-status').value;
+            ledgerFilters.strategy = document.getElementById('filter-strategy').value;
+            ledgerFilters.startDate = document.getElementById('filter-start-date').value;
+            ledgerFilters.endDate = document.getElementById('filter-end-date').value;
+            
+            ledgerPagination.currentPage = 1;
+            renderLedgerTable();
+        }
+
+        function resetLedgerFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-side').value = 'all';
+            document.getElementById('filter-status').value = 'all';
+            document.getElementById('filter-strategy').value = 'all';
+            document.getElementById('filter-start-date').value = '';
+            document.getElementById('filter-end-date').value = '';
+            
+            ledgerFilters = { search: '', side: 'all', status: 'all', strategy: 'all', startDate: '', endDate: '' };
+            ledgerPagination.currentPage = 1;
+            renderLedgerTable();
+        }
+
+        function changePage(dir) {
+            ledgerPagination.currentPage += dir;
+            renderLedgerTable();
+        }
+
+        // --- 11. SCREENSHOT GALLERY VIEW RENDERING ---
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = '';
+
+            const imageTrades = tradesState.filter(t => t.screenshot && t.screenshot.length > 50);
+
+            if (imageTrades.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); padding: 50px;">
+                    No chart screenshots found. Add a chart screenshot while logging new trades!
+                </div>`;
+                return;
+            }
+
+            imageTrades.forEach(trade => {
+                const card = document.createElement('div');
+                card.className = 'gallery-card';
+
+                const pnlVal = parseFloat(trade.pnl) || 0;
+                const pnlClass = pnlVal >= 0 ? 'trend-up' : 'trend-down';
+                const pnlSign = pnlVal > 0 ? '+' : '';
+
+                card.innerHTML = `
+                    <div class="gallery-image-box" onclick="viewTradeScreenshot(${trade.id})">
+                        <img src="${trade.screenshot}" alt="${trade.symbol}">
+                        <div class="gallery-overlay">
+                            <span class="badge badge-${trade.status}">${getOutcomeLabel(trade.status)}</span>
+                        </div>
+                    </div>
+                    <div class="gallery-details">
+                        <div class="gallery-meta">
+                            <span>${formatDateString(trade.date)}</span>
+                            <span class="badge ${trade.side === 'long'?'badge-long':'badge-short'}">${trade.side.toUpperCase()}</span>
+                        </div>
+                        <div class="gallery-title">
+                            <span class="text-mono" style="font-weight:700;">${trade.symbol}</span>
+                            <span class="text-mono ${pnlClass}" style="font-weight:700;">${pnlSign}$${pnlVal.toFixed(2)}</span>
+                        </div>
+                        <div class="gallery-note">${trade.notes || 'No comments logged.'}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- 12. TRADE LOGGER (DRAWER & MODAL MANAGEMENT) ---
+        function openLogger(data = null) {
+            // Reset fields
+            document.getElementById('trade-form').reset();
+            document.getElementById('trade-id').value = '';
+            
+            // Set Default Dates
+            document.getElementById('trade-date').value = getTodayString();
+            document.getElementById('trade-time').value = new Date().toTimeString().slice(0,5);
+
+            setTradeDirection('long');
+            setTradeOutcome('win');
+            removeUploadedImage();
+
+            if (data) {
+                if (data.id) {
+                    // Editing mode
+                    document.getElementById('drawer-title').innerText = `Edit Trade Entry #${data.id}`;
+                    document.getElementById('trade-id').value = data.id;
+                    setTradeDirection(data.side || 'long');
+                    document.getElementById('trade-symbol').value = data.symbol;
+                    document.getElementById('trade-strategy').value = data.strategy || '';
+                    document.getElementById('trade-date').value = data.date;
+                    document.getElementById('trade-time').value = data.time || '';
+                    document.getElementById('trade-entry').value = data.entryPrice;
+                    document.getElementById('trade-profit-price').value = data.exitPrice || '';
+                    setTradeOutcome(data.status || 'win');
+                    document.getElementById('trade-notes').value = data.notes || '';
+                    
+                    if (data.screenshot && data.screenshot.length > 50) {
+                        setUploadedImage(data.screenshot);
+                    }
+                } else if (data.date) {
+                    // Pre-selecting Date (e.g. from calendar click)
+                    document.getElementById('drawer-title').innerText = "Log New Trade";
+                    document.getElementById('trade-date').value = data.date;
+                }
+            } else {
+                document.getElementById('drawer-title').innerText = "Log New Trade";
+            }
+
+            calculatePnL();
+
+            // Toggle active drawers classes
+            document.getElementById('drawer-overlay').classList.add('active');
+            document.getElementById('trade-drawer').classList.add('active');
+        }
+
+        function closeLogger() {
+            document.getElementById('drawer-overlay').classList.remove('active');
+            document.getElementById('trade-drawer').classList.remove('active');
+        }
+
+        function setTradeDirection(dir) {
+            currentActiveDirection = dir;
+            document.getElementById('dir-long').classList.toggle('active', dir === 'long');
+            document.getElementById('dir-short').classList.toggle('active', dir === 'short');
+            calculatePnL();
+        }
+
+        function setTradeOutcome(status) {
+            document.getElementById('trade-status').value = status;
+            document.querySelectorAll('.outcome-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            const activeBtn = document.getElementById(`outcome-${status}`);
+            if (activeBtn) activeBtn.classList.add('active');
+        }
+
+        // Auto calculate P&L in drawer form
+        function calculatePnL() {
+            const entry = parseFloat(document.getElementById('trade-entry').value) || 0;
+            const profitPrice = parseFloat(document.getElementById('trade-profit-price').value) || 0;
+
+            let pnl = 0;
+            if (entry > 0 && profitPrice > 0) {
+                if (currentActiveDirection === 'long') {
+                    pnl = profitPrice - entry;
+                } else {
+                    pnl = entry - profitPrice;
+                }
+            }
+
+            // Update Calculated Outputs
+            const netPnlEl = document.getElementById('calc-net-pnl');
+            if (netPnlEl) {
+                netPnlEl.innerText = `${pnl >= 0 ? '' : '-'}$${Math.abs(pnl).toFixed(2)}`;
+                netPnlEl.style.color = pnl >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
+            }
+
+            // Auto-fill outcome button active state (Win if profit, Loss if loss)
+            if (pnl > 0) {
+                document.getElementById('trade-status').value = 'win';
+                document.querySelectorAll('.outcome-btn').forEach(btn => btn.classList.remove('active'));
+                const winBtn = document.getElementById('outcome-win');
+                if (winBtn) winBtn.classList.add('active');
+            } else if (pnl < 0) {
+                document.getElementById('trade-status').value = 'loss';
+                document.querySelectorAll('.outcome-btn').forEach(btn => btn.classList.remove('active'));
+                const lossBtn = document.getElementById('outcome-loss');
+                if (lossBtn) lossBtn.classList.add('active');
+            }
+        }
+
+        // Image file reading/handling
+        function handleFileSelect(input) {
+            const file = input.files[0];
+            if (file) processImageFile(file);
+        }
+
+        function processImageFile(file) {
+            if (!file.type.match('image.*')) {
+                showToast("Only image files are supported.", "error");
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Resize image to keep base64 sizes optimized
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    const MAX_WIDTH = 1200;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height = Math.round((height * MAX_WIDTH) / width);
+                        width = MAX_WIDTH;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
+                    setUploadedImage(compressedBase64);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setUploadedImage(base64) {
+            currentUploadedImageBase64 = base64;
+            const container = document.getElementById('dropzone-preview-container');
+            const img = document.getElementById('dropzone-preview-img');
+            
+            img.src = base64;
+            container.classList.add('active');
+        }
+
+        function removeUploadedImage(event) {
+            if (event) event.stopPropagation();
+            currentUploadedImageBase64 = '';
+            document.getElementById('dropzone-preview-container').classList.remove('active');
+            document.getElementById('trade-img-input').value = '';
+        }
+
+        function handleClipboardPaste(e) {
+            // Paste action active only if Drawer is visible
+            const drawer = document.getElementById('trade-drawer');
+            if (drawer.classList.contains('active')) {
+                const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+                for (const item of items) {
+                    if (item.type.indexOf('image') === 0) {
+                        const blob = item.getAsFile();
+                        processImageFile(blob);
+                        showToast("Image pasted from clipboard!", "success");
+                    }
+                }
+            }
+        }
+
+        // Save new or edit trade details
+        async function saveTradeRecord() {
+            const symbol = document.getElementById('trade-symbol').value.trim();
+            const date = document.getElementById('trade-date').value;
+            const entryStr = document.getElementById('trade-entry').value;
+            const profitPriceStr = document.getElementById('trade-profit-price').value;
+
+            if (!symbol || !date || !entryStr || !profitPriceStr) {
+                showToast("Please fill all required trade fields.", "error");
+                return;
+            }
+
+            const idVal = document.getElementById('trade-id').value;
+            const entry = parseFloat(entryStr);
+            const profitPrice = parseFloat(profitPriceStr);
+            
+            // Re-calc final P&L
+            let pnl = 0;
+            if (currentActiveDirection === 'long') {
+                pnl = profitPrice - entry;
+            } else {
+                pnl = entry - profitPrice;
+            }
+
+            const tradeObj = {
+                symbol: symbol.toUpperCase(),
+                strategy: document.getElementById('trade-strategy').value.trim(),
+                date: date,
+                time: document.getElementById('trade-time').value || '12:00',
+                side: currentActiveDirection,
+                entryPrice: entry,
+                exitPrice: profitPrice, // Map profitPrice to exitPrice field in DB
+                quantity: 1,
+                fees: 0,
+                pnl: pnl,
+                stopLoss: null,
+                takeProfit: null,
+                status: document.getElementById('trade-status').value,
+                notes: document.getElementById('trade-notes').value.trim(),
+                screenshot: currentUploadedImageBase64
+            };
+
+            if (idVal) {
+                tradeObj.id = parseInt(idVal);
+            }
+
+            try {
+                await DB.saveTrade(tradeObj);
+                closeLogger();
+                showToast(idVal ? "Trade updated successfully!" : "New trade logged!", "success");
+                
+                // Refresh states
+                await reloadDataFromStorage();
+                
+                // Refresh Active tab displays
+                switchTab(activeTab);
+            } catch (err) {
+                console.error("Save trade error:", err);
+                showToast("Failed to write to database.", "error");
+            }
+        }
+
+        let tradeIdToDelete = null;
+
+        function deleteTradeRecord(id) {
+            tradeIdToDelete = id;
+            
+            // Show custom confirm modal
+            document.getElementById('confirm-modal-overlay').classList.add('active');
+            const modal = document.getElementById('confirm-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('active'), 10);
+            
+            // Link delete button action
+            document.getElementById('confirm-modal-delete-btn').onclick = async () => {
+                try {
+                    await DB.deleteTrade(tradeIdToDelete);
+                    closeCustomConfirm();
+                    showToast("Trade entry deleted.", "success");
+                    await reloadDataFromStorage();
+                    
+                    // Refresh current view
+                    if (activeTab === 'dashboard') renderDashboard();
+                    else if (activeTab === 'calendar') renderCalendar();
+                    else if (activeTab === 'logs') renderLedgerTable();
+                    else if (activeTab === 'gallery') renderGallery();
+                } catch (err) {
+                    showToast("Failed to delete record.", "error");
+                }
+            };
+        }
+
+        function closeCustomConfirm() {
+            document.getElementById('confirm-modal-overlay').classList.remove('active');
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('active');
+            setTimeout(() => modal.style.display = 'none', 200);
+            tradeIdToDelete = null;
+        }
+
+        function deleteTradeRecordFromDaily(id) {
+            closeDailyModal();
+            deleteTradeRecord(id);
+        }
+
+        function editTradeRecord(id) {
+            const trade = tradesState.find(t => t.id === id);
+            if(trade) openLogger(trade);
+        }
+
+        // --- 13. CHART LIGHTBOX PREVIEW SYSTEM ---
+        function viewTradeScreenshot(id) {
+            const trade = tradesState.find(t => t.id === id);
+            if (!trade || !trade.screenshot) return;
+
+            document.getElementById('lightbox-img').src = trade.screenshot;
+            document.getElementById('lightbox-title').innerText = `${trade.symbol.toUpperCase()} - trade record`;
+            
+            // Set Side Badge
+            const sideEl = document.getElementById('lightbox-badge-side');
+            sideEl.className = `badge ${trade.side === 'long'?'badge-long':'badge-short'}`;
+            sideEl.innerText = trade.side.toUpperCase();
+
+            // Set Outcome Badge
+            const outcomeEl = document.getElementById('lightbox-badge-outcome');
+            outcomeEl.className = `badge badge-${trade.status}`;
+            outcomeEl.innerText = getOutcomeLabel(trade.status);
+
+            // Details
+            document.getElementById('lightbox-date').innerText = `${formatDateString(trade.date)} ${trade.time || ''}`;
+            document.getElementById('lightbox-entry').innerText = `$${(parseFloat(trade.entryPrice)||0).toFixed(2)}`;
+            document.getElementById('lightbox-exit').innerText = `$${(parseFloat(trade.exitPrice)||0).toFixed(2)}`;
+            
+            const pnlVal = parseFloat(trade.pnl) || 0;
+            const pnlSign = pnlVal > 0 ? '+' : '';
+            const pnlEl = document.getElementById('lightbox-pnl');
+            pnlEl.innerText = `${pnlSign}$${pnlVal.toFixed(2)}`;
+            pnlEl.style.color = pnlVal >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
+
+            // Planned Risk Reward
+            const rrEl = document.getElementById('lightbox-rr');
+            if (trade.entryPrice > 0 && trade.stopLoss > 0 && trade.takeProfit > 0) {
+                let risk = 0; let reward = 0;
+                if (trade.side === 'long') {
+                    risk = trade.entryPrice - trade.stopLoss;
+                    reward = trade.takeProfit - trade.entryPrice;
+                } else {
+                    risk = trade.stopLoss - trade.entryPrice;
+                    reward = trade.entryPrice - trade.takeProfit;
+                }
+                rrEl.innerText = risk > 0 && reward > 0 ? `1 : ${(reward/risk).toFixed(2)}` : 'Invalid Levels';
+            } else {
+                rrEl.innerText = 'N/A';
+            }
+
+            // Notes
+            document.getElementById('lightbox-notes').innerText = trade.notes || 'No setup comments logged.';
+
+            // Edit button link
+            document.getElementById('lightbox-edit-btn').onclick = () => {
+                closeLightbox();
+                openLogger(trade);
+            };
+
+            // Display lightbox
+            const lightbox = document.getElementById('lightbox-modal');
+            lightbox.style.display = 'flex';
+            setTimeout(() => lightbox.classList.add('active'), 10);
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox-modal');
+            lightbox.classList.remove('active');
+            setTimeout(() => lightbox.style.display = 'none', 200);
+        }
+
+        // --- 14. DATA UTILITIES (BACKUPS, CSV) ---
+        async function exportBackup() {
+            try {
+                const trades = await DB.getAllTrades();
+                const settings = {};
+                
+                // Read settings
+                const targets = await DB.getSetting('daily_targets', {});
+                const strategies = await DB.getSetting('strategies', []);
+                
+                const backupObj = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    trades: trades,
+                    settings: {
+                        daily_targets: targets,
+                        strategies: strategies
+                    }
+                };
+
+                const jsonStr = JSON.stringify(backupObj, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `deltatrade_backup_${getTodayString()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("Database backup downloaded!", "success");
+            } catch (err) {
+                showToast("Failed to compile backup.", "error");
+            }
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const backupObj = JSON.parse(e.target.result);
+                    
+                    if (!backupObj.trades || !Array.isArray(backupObj.trades)) {
+                        throw new Error("Invalid backup format: missing trade database.");
+                    }
+
+                    if (confirm("This action will import " + backupObj.trades.length + " trades. Do you want to continue?")) {
+                        // Clear current
+                        await DB.clearAll();
+                        
+                        // Save trades
+                        for (const trade of backupObj.trades) {
+                            delete trade.id; // clear old IDs to auto-increment fresh
+                            await DB.saveTrade(trade);
+                        }
+
+                        // Save settings
+                        if (backupObj.settings) {
+                            if (backupObj.settings.daily_targets) {
+                                await DB.saveSetting('daily_targets', backupObj.settings.daily_targets);
+                            }
+                            if (backupObj.settings.strategies) {
+                                await DB.saveSetting('strategies', backupObj.settings.strategies);
+                            }
+                        }
+
+                        showToast("Journal restored successfully!", "success");
+                        await reloadDataFromStorage();
+                        switchTab('dashboard');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast("Restoration failed. Invalid backup JSON structure.", "error");
+                }
+            };
+            reader.readAsText(file);
+            // Reset input values
+            event.target.value = '';
+        }
+
+        function exportCSV() {
+            if (tradesState.length === 0) {
+                showToast("No trades found to compile CSV report.", "error");
+                return;
+            }
+
+            const headers = ['Trade ID', 'Date', 'Time', 'Symbol', 'Direction', 'Entry Price', 'Exit Price', 'Quantity', 'Fees', 'Net P&L', 'Status/Outcome', 'Stop Loss', 'Take Profit', 'Strategy', 'Notes'];
+            
+            const rows = tradesState.map(t => [
+                t.id,
+                t.date,
+                t.time || '',
+                t.symbol,
+                t.side.toUpperCase(),
+                t.entryPrice,
+                t.exitPrice,
+                t.quantity,
+                t.fees || 0,
+                t.pnl,
+                t.status.toUpperCase(),
+                t.stopLoss || '',
+                t.takeProfit || '',
+                t.strategy || '',
+                (t.notes || '').replace(/"/g, '""') // escape double quotes
+            ]);
+
+            let csvContent = headers.join(',') + '\n';
+            rows.forEach(row => {
+                const formattedRow = row.map(val => {
+                    // Wrap text with commas or quotes in double quotes
+                    if (typeof val === 'string' && (val.includes(',') || val.includes('"') || val.includes('\n'))) {
+                        return `"${val}"`;
+                    }
+                    return val;
+                });
+                csvContent += formattedRow.join(',') + '\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `deltatrade_report_${getTodayString()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("CSV sheet report downloaded!", "success");
+        }
+
+        async function clearDatabase() {
+            if (confirm("WARNING: Are you absolutely sure you want to delete your entire trade journal? This action CANNOT be undone.")) {
+                if (confirm("Double Confirmation: Do you really want to delete all statistical charts and logged screenshots? Please make sure you have backed up.")) {
+                    try {
+                        await DB.clearAll();
+                        localStorage.removeItem('deltatrade_migrated');
+                        showToast("Database successfully wiped.", "success");
+                        await reloadDataFromStorage();
+                        switchTab('dashboard');
+                    } catch (err) {
+                        showToast("Clear database operation failed.", "error");
+                    }
+                }
+            }
+        }
+
+        // --- 14.5 MOBILE PWA INSTALL GUIDE MODAL ---
+        function openInstallGuide() {
+            document.getElementById('install-modal-overlay').classList.add('active');
+            const modal = document.getElementById('install-guide-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('active'), 10);
+            
+            // Check if native beforeinstallprompt is active and configure button
+            const triggerBtn = document.getElementById('install-guide-trigger-btn');
+            if (deferredPrompt) {
+                triggerBtn.style.display = 'inline-flex';
+                triggerBtn.onclick = () => {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then(choice => {
+                        console.log("PWA Choice: " + choice.outcome);
+                        deferredPrompt = null;
+                        triggerBtn.style.display = 'none';
+                        closeInstallGuide();
+                    });
+                };
+            } else {
+                triggerBtn.style.display = 'none';
+            }
+        }
+
+        function closeInstallGuide() {
+            document.getElementById('install-modal-overlay').classList.remove('active');
+            const modal = document.getElementById('install-guide-modal');
+            modal.classList.remove('active');
+            setTimeout(() => modal.style.display = 'none', 200);
+        }
+
+        function switchInstallTab(os) {
+            document.getElementById('install-tab-android').classList.toggle('active', os === 'android');
+            document.getElementById('install-tab-ios').classList.toggle('active', os === 'ios');
+            
+            document.getElementById('install-steps-android').style.display = os === 'android' ? 'flex' : 'none';
+            document.getElementById('install-steps-ios').style.display = os === 'ios' ? 'flex' : 'none';
+        }
+
+        // --- 15. UTILITY & CONVERSION HELPERS ---
+        function getTodayString() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getOutcomeLabel(status) {
+            if (status === 'win') return 'Win';
+            if (status === 'loss') return 'Loss';
+            if (status === 'be') return 'Break Even';
+            if (status === 'hedge') return 'Hedge';
+            return status;
+        }
+
+        function formatDateString(dateStr) {
+            if (!dateStr) return '';
+            try {
+                if (dateStr.includes('-')) {
+                    const parts = dateStr.split('-');
+                    if (parts.length === 3) {
+                        const year = parseInt(parts[0]);
+                        const month = parseInt(parts[1]) - 1;
+                        const day = parseInt(parts[2]);
+                        
+                        if (year > 9999 || year < 1000 || isNaN(year) || isNaN(month) || isNaN(day)) {
+                            return dateStr;
+                        }
+                        
+                        const d = new Date(year, month, day);
+                        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    }
+                }
+                return dateStr;
+            } catch(e) {
+                return dateStr;
+            }
+        }
+
+        // Notification system alert toast
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('app-toast');
+            const icon = document.getElementById('app-toast-icon');
+            const msgEl = document.getElementById('app-toast-msg');
+
+            msgEl.innerText = msg;
+            
+            // Set styles icon
+            icon.className = 'toast-icon';
+            if (type === 'success') icon.classList.add('success');
+            if (type === 'error') icon.classList.add('error');
+
+            toast.classList.add('show');
+
+            // Clear previous timeouts if click quickly
+            if (toast.timeoutId) clearTimeout(toast.timeoutId);
+
+            toast.timeoutId = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>

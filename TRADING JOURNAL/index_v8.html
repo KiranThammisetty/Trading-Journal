@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal V8 (Analytics)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <style>
+        :root {
+            --bg-overlay: rgba(10, 15, 30, 0.85); 
+            --card-color: rgba(30, 41, 59, 0.95); 
+            --highlight: #334155;
+            --text-color: #f1f5f9;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --red: #ef4444;
+            --yellow: #eab308;
+            --btn-view: #6366f1;
+            --purple: #a855f7;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 100px;
+            color: var(--text-color);
+
+            /* --- BULL MARKET BACKGROUND --- */
+            background: linear-gradient(var(--bg-overlay), var(--bg-overlay)), 
+                        url('https://images.unsplash.com/photo-1611974765270-ca12586343bb?q=80&w=1920&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        /* --- Header & Navigation --- */
+        .nav-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 95%;
+            max-width: 1000px;
+            margin-top: 20px;
+            background: var(--card-color);
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-group { display: flex; gap: 10px; }
+
+        .nav-btn {
+            background: var(--highlight);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        .nav-btn:hover { background: var(--accent); color: #000; }
+        .btn-gallery { background: var(--btn-view); }
+        .btn-analytics { background: var(--purple); }
+
+        h2 { margin: 0; font-size: 1.4rem; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+
+        /* --- View Containers --- */
+        .view-section {
+            width: 95%;
+            max-width: 1000px;
+            margin-top: 20px;
+            display: none; 
+        }
+        
+        /* --- Analytics Dashboard Styles --- */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--card-color);
+            padding: 20px;
+            border-radius: 12px;
+            border-top: 4px solid var(--highlight);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .stat-card.good { border-color: var(--green); }
+        .stat-card.bad { border-color: var(--red); }
+        .stat-card.neutral { border-color: var(--accent); }
+
+        .stat-label { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+        .stat-value { font-size: 1.6rem; font-weight: 800; }
+        .stat-sub { font-size: 0.8rem; color: #cbd5e1; margin-top: 5px; }
+
+        .top-list-container {
+            background: var(--card-color);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--highlight);
+        }
+
+        .top-list-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .top-list-item:last-child { border-bottom: none; }
+        .rank-badge {
+            background: var(--highlight); width: 25px; height: 25px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 50%; font-size: 0.8rem; margin-right: 10px;
+        }
+
+        /* --- Calendar Grid --- */
+        .days-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            color: #cbd5e1;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day-cell {
+            background-color: var(--card-color);
+            height: 100px;
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: 0.2s;
+            backdrop-filter: blur(2px);
+        }
+        .day-cell:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .day-cell.today { border: 2px solid var(--yellow); box-shadow: 0 0 10px rgba(234, 179, 8, 0.3); }
+
+        .pnl-tag {
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-align: right;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.4);
+        }
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+
+        /* --- Daily View Styles --- */
+        .daily-box {
+            background: var(--card-color);
+            padding: 25px;
+            border-radius: 16px;
+            border-top: 4px solid var(--accent);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .target-dashboard {
+            display: flex;
+            gap: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            border: 1px solid #334155;
+        }
+        .t-box { flex: 1; }
+        .t-label { color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        .t-val { font-size: 1.8rem; font-weight: 800; }
+
+        input.big-input {
+            background: transparent; border: none; border-bottom: 2px solid var(--highlight);
+            color: var(--accent); font-size: 1.8rem; font-weight: 800; width: 150px;
+        }
+        input.big-input:focus { outline: none; border-color: var(--accent); }
+
+        /* Table */
+        .trades-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th { text-align: left; color: #94a3b8; padding: 12px; border-bottom: 1px solid #334155; }
+        td { padding: 12px; border-bottom: 1px solid #334155; vertical-align: middle; }
+        
+        input.table-input, select.table-input {
+            background: rgba(15, 23, 42, 0.8); border: 1px solid #334155; color: white;
+            padding: 8px; border-radius: 6px; width: 100%; box-sizing: border-box;
+        }
+
+        /* --- Gallery Styles --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .gallery-card {
+            background: var(--card-color);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--highlight);
+            transition: transform 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .gallery-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+
+        .gallery-img-box {
+            width: 100%;
+            height: 180px;
+            background: #000;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .gallery-img-box img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+
+        .gallery-info { padding: 15px; }
+        .g-date { font-size: 0.8rem; color: #94a3b8; margin-bottom: 5px; }
+        .g-title { font-weight: bold; font-size: 1.1rem; display: flex; justify-content: space-between; }
+        .g-note { font-size: 0.85rem; color: #cbd5e1; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- Buttons --- */
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; margin-right: 5px; }
+        .btn-save { background: var(--green); color: #000; padding: 12px 24px; font-size: 1rem; }
+        .btn-add { background: var(--highlight); color: white; padding: 12px 24px; font-size: 1rem; }
+        .btn-close { background: transparent; border: 1px solid #ef4444; color: #ef4444; float: right; }
+        
+        .btn-upload { background: var(--highlight); color: #ccc; font-size: 0.8rem; }
+        .btn-show { background: var(--btn-view); color: white; font-size: 0.8rem; display: none; align-items: center; gap: 5px; }
+        .btn-remove { background: transparent; color: #666; font-size: 1.2rem; cursor: pointer; border: none; margin-left: 5px; }
+
+        /* Modal */
+        #imgModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1000; justify-content: center; align-items: center;
+            flex-direction: column;
+        }
+        #imgModal img { max-width: 95%; max-height: 85vh; border-radius: 4px; box-shadow: 0 0 30px black; }
+        .modal-close-txt { color: white; margin-top: 15px; cursor: pointer; text-decoration: underline; font-size: 1.2rem; }
+
+    </style>
+</head>
+<body>
+
+    <div class="nav-header">
+        <div class="nav-group">
+            <button class="nav-btn" onclick="changeMonth(-1)">❮</button>
+            <h2 id="monthTitle" style="min-width: 180px; text-align:center;">December 2025</h2>
+            <button class="nav-btn" onclick="changeMonth(1)">❯</button>
+        </div>
+        <div class="nav-group">
+            <button class="nav-btn" onclick="showSection('calendar')">📅 Calendar</button>
+            <button class="nav-btn btn-analytics" onclick="loadAnalytics()">📊 Analytics</button>
+            <button class="nav-btn btn-gallery" onclick="loadGallery()">📂 Gallery</button>
+        </div>
+    </div>
+
+    <div id="calendarSection" class="view-section" style="display:block;">
+        <div class="days-header">
+            <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+        </div>
+        <div class="calendar-grid" id="calendar"></div>
+    </div>
+
+    <div id="analyticsSection" class="view-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2 style="color: var(--purple);">📊 Trading Performance Stats</h2>
+            <button class="btn btn-close" onclick="showSection('calendar')">Close X</button>
+        </div>
+
+        <div class="analytics-grid" id="analyticsGrid">
+            </div>
+
+        <div class="top-list-container">
+            <h3 style="margin-top:0; color:var(--accent);">🏆 Top 5 Profitable Instruments</h3>
+            <div id="topInstrumentsList">
+                </div>
+        </div>
+    </div>
+
+    <div id="dailySection" class="view-section">
+        <div class="daily-box">
+            <div style="margin-bottom: 20px; overflow:hidden;">
+                <button class="btn btn-close" onclick="showSection('calendar')">Close X</button>
+                <h2 id="selectedDateTitle" style="color: var(--accent)">Trades for...</h2>
+            </div>
+
+            <div class="target-dashboard">
+                <div class="t-box">
+                    <label class="t-label">🎯 Target ($)</label>
+                    <input type="number" id="dailyTarget" class="big-input" value="0" oninput="calcStats()">
+                </div>
+                <div class="t-box">
+                    <label class="t-label">💰 Realized</label>
+                    <div id="pnlVal" class="t-val">$0</div>
+                </div>
+                <div class="t-box">
+                    <label class="t-label">📊 Remaining</label>
+                    <div id="remainingVal" class="t-val" style="color: #64748b;">$0</div>
+                </div>
+            </div>
+
+            <div class="trades-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="5%">#</th>
+                            <th width="15%">Symbol</th>
+                            <th width="10%">Status</th>
+                            <th width="15%">P&L ($)</th>
+                            <th width="20%">Screenshot</th>
+                            <th width="30%">Notes</th>
+                            <th width="5%"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradeRows"></tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button class="btn btn-add" onclick="addTradeRow()">+ Add Trade</button>
+                <button class="btn btn-save" onclick="saveData()">💾 Save Journal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gallerySection" class="view-section">
+        <div style="margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center; background:var(--card-color); padding:15px; border-radius:12px;">
+            <h2 style="color: var(--btn-view); margin:0;">📸 Gallery</h2>
+            <button class="btn btn-close" onclick="showSection('calendar')">Close X</button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+
+    <div id="imgModal">
+        <img id="fullImage" src="" />
+        <div class="modal-close-txt" onclick="document.getElementById('imgModal').style.display='none'">[ Close Image ]</div>
+    </div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let currentNavDate = new Date(); 
+        let selectedDateKey = null;      
+        const MAX_TRADES = 10;
+
+        // --- NAVIGATION LOGIC ---
+        function showSection(sectionId) {
+            document.querySelectorAll('.view-section').forEach(el => el.style.display = 'none');
+            
+            if(sectionId === 'calendar') {
+                document.getElementById('calendarSection').style.display = 'block';
+                renderCalendar();
+            } else if (sectionId === 'daily') {
+                document.getElementById('dailySection').style.display = 'block';
+            } else if (sectionId === 'gallery') {
+                document.getElementById('gallerySection').style.display = 'block';
+            } else if (sectionId === 'analytics') {
+                document.getElementById('analyticsSection').style.display = 'block';
+            }
+        }
+
+        // --- 1. CALENDAR LOGIC ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendar');
+            const title = document.getElementById('monthTitle');
+            
+            const year = currentNavDate.getFullYear();
+            const month = currentNavDate.getMonth();
+            
+            title.innerText = currentNavDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            grid.innerHTML = '';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for(let i=0; i<firstDay; i++) grid.innerHTML += `<div></div>`;
+
+            for(let i=1; i<=daysInMonth; i++) {
+                const dateKey = `${i}-${month}-${year}`;
+                const saved = JSON.parse(localStorage.getItem(dateKey) || '{"target":0, "trades":[]}');
+                const totalPnL = saved.trades.reduce((acc, t) => acc + (parseFloat(t.pnl) || 0), 0);
+                
+                let pnlHtml = '';
+                if(saved.trades.length > 0) {
+                    const colorClass = totalPnL >= 0 ? 'text-green' : 'text-red';
+                    const sign = totalPnL > 0 ? '+' : '';
+                    pnlHtml = `<div class="pnl-tag ${colorClass}">${sign}$${totalPnL}</div>`;
+                }
+
+                const today = new Date();
+                const isToday = (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) ? 'today' : '';
+
+                const cell = document.createElement('div');
+                cell.className = `day-cell ${isToday}`;
+                cell.innerHTML = `<div style="font-weight:bold; font-size:1.1rem;">${i}</div>${pnlHtml}`;
+                cell.onclick = () => openDay(i, month, year);
+                grid.appendChild(cell);
+            }
+        }
+
+        function changeMonth(dir) {
+            currentNavDate.setMonth(currentNavDate.getMonth() + dir);
+            renderCalendar();
+        }
+
+        // --- 2. ANALYTICS LOGIC ---
+        function loadAnalytics() {
+            showSection('analytics');
+            
+            let totalTrades = 0;
+            let totalProfit = 0;
+            let winCount = 0;
+            let netTurnover = 0; // Absolute P&L sum
+            let maxWin = 0;
+            let maxLoss = 0;
+            let maxTradeProfit = 0;
+            let hedgedCount = 0;
+            
+            let instrumentMap = {}; // { 'BTC': 500, 'ETH': -200 }
+
+            // Scan all localStorage
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.includes('-')) { // Valid date key
+                    const data = JSON.parse(localStorage.getItem(key));
+                    
+                    if(data.trades) {
+                        data.trades.forEach(t => {
+                            const pnl = parseFloat(t.pnl) || 0;
+                            const asset = (t.asset || 'Unknown').toUpperCase();
+
+                            // General Data
+                            if (t.asset || pnl !== 0) { // Count valid trades
+                                totalTrades++;
+                                totalProfit += pnl;
+                                netTurnover += Math.abs(pnl);
+
+                                if(pnl > 0) {
+                                    winCount++;
+                                    if(pnl > maxWin) maxWin = pnl;
+                                    if(pnl > maxTradeProfit) maxTradeProfit = pnl; // Same as maxWin typically
+                                } else {
+                                    if(pnl < maxLoss) maxLoss = pnl;
+                                }
+
+                                if(t.status === 'hedge') hedgedCount++;
+
+                                // Top Instruments
+                                if(!instrumentMap[asset]) instrumentMap[asset] = 0;
+                                instrumentMap[asset] += pnl;
+                            }
+                        });
+                    }
+                }
+            }
+
+            // Calculations
+            const winRate = totalTrades > 0 ? ((winCount / totalTrades) * 100).toFixed(1) : 0;
+            const avgProfit = totalTrades > 0 ? (totalProfit / totalTrades).toFixed(2) : 0;
+
+            // Render Cards
+            const grid = document.getElementById('analyticsGrid');
+            grid.innerHTML = `
+                <div class="stat-card ${totalProfit>=0?'good':'bad'}">
+                    <div class="stat-label">Net Profit</div>
+                    <div class="stat-value" style="color:${totalProfit>=0?'var(--green)':'var(--red)'}">$${totalProfit.toFixed(2)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">Total Trades</div>
+                    <div class="stat-value">${totalTrades}</div>
+                </div>
+                <div class="stat-card good">
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value">${winRate}%</div>
+                    <div class="stat-sub">${winCount} Profitable Trades</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">Avg Profit / Trade</div>
+                    <div class="stat-value">$${avgProfit}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">Net Turnover (Vol)</div>
+                    <div class="stat-value">$${netTurnover.toFixed(2)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">Hedged Trades</div>
+                    <div class="stat-value">${hedgedCount}</div>
+                </div>
+                <div class="stat-card good">
+                    <div class="stat-label">Max Trade Profit</div>
+                    <div class="stat-value text-green">+$${maxWin}</div>
+                </div>
+                <div class="stat-card bad">
+                    <div class="stat-label">Max Loss (Min Amt)</div>
+                    <div class="stat-value text-red">$${maxLoss}</div>
+                </div>
+            `;
+
+            // Top 5 Instruments Logic
+            const sortedInstruments = Object.entries(instrumentMap)
+                .sort(([,a], [,b]) => b - a) // Sort by profit descending
+                .slice(0, 5); // Take top 5
+
+            const listContainer = document.getElementById('topInstrumentsList');
+            listContainer.innerHTML = '';
+
+            if(sortedInstruments.length === 0) {
+                listContainer.innerHTML = '<div style="color:#666;">No data yet.</div>';
+            } else {
+                sortedInstruments.forEach((item, index) => {
+                    const name = item[0];
+                    const profit = item[1];
+                    const color = profit >= 0 ? 'var(--green)' : 'var(--red)';
+                    const sign = profit > 0 ? '+' : '';
+                    
+                    listContainer.innerHTML += `
+                        <div class="top-list-item">
+                            <div>
+                                <span class="rank-badge">${index + 1}</span>
+                                <b>${name}</b>
+                            </div>
+                            <div style="color:${color}; font-weight:bold;">${sign}$${profit.toFixed(2)}</div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        // --- 3. DAILY VIEW & OTHER LOGIC ---
+        function openDay(day, month, year) {
+            selectedDateKey = `${day}-${month}-${year}`;
+            
+            document.getElementById('selectedDateTitle').innerText = `Journal: ${new Date(year, month, day).toDateString()}`;
+            showSection('daily');
+            document.getElementById('dailySection').scrollIntoView({ behavior: 'smooth' });
+
+            const data = JSON.parse(localStorage.getItem(selectedDateKey) || '{"target":0, "trades":[]}');
+            document.getElementById('dailyTarget').value = data.target || 0;
+            
+            const tbody = document.getElementById('tradeRows');
+            tbody.innerHTML = '';
+            
+            if(data.trades.length === 0) addTradeRow();
+            else data.trades.forEach(t => addTradeRow(t));
+
+            calcStats();
+        }
+
+        // Add row
+        function addTradeRow(data = {}) {
+            const tbody = document.getElementById('tradeRows');
+            if(tbody.children.length >= MAX_TRADES) return alert("Max 10 trades limit reached.");
+
+            const index = tbody.children.length + 1;
+            const tr = document.createElement('tr');
+            
+            const hasImg = data.img && data.img.length > 10;
+            const uploadStyle = hasImg ? 'display:none' : 'display:inline-block';
+            const showStyle = hasImg ? 'display:inline-flex' : 'display:none';
+
+            tr.innerHTML = `
+                <td>${index}</td>
+                <td><input type="text" class="table-input asset" value="${data.asset||''}" placeholder="BTC"></td>
+                <td>
+                    <select class="table-input status">
+                        <option value="win" ${data.status==='win'?'selected':''}>Win</option>
+                        <option value="loss" ${data.status==='loss'?'selected':''}>Loss</option>
+                        <option value="hedge" ${data.status==='hedge'?'selected':''}>Hedge</option>
+                        <option value="be" ${data.status==='be'?'selected':''}>Break Even</option>
+                    </select>
+                </td>
+                <td><input type="number" class="table-input pnl" value="${data.pnl||''}" placeholder="0" oninput="calcStats()"></td>
+                <td>
+                    <input type="hidden" class="img-data" value="${data.img||''}">
+                    <div class="upload-group" style="${uploadStyle}">
+                        <input type="file" accept="image/*" style="display:none" onchange="handleImage(this)">
+                        <button class="btn btn-upload" onclick="this.previousElementSibling.click()">📷 Upload</button>
+                    </div>
+                    <div class="show-group" style="${showStyle}">
+                        <button class="btn btn-show" onclick="viewImageFromRow(this)">👁️ Show</button>
+                        <button class="btn-remove" onclick="removeImage(this)" title="Delete Image">×</button>
+                    </div>
+                </td>
+                <td><input type="text" class="table-input note" value="${data.note||''}" placeholder="Setup details..."></td>
+                <td><button onclick="this.closest('tr').remove(); calcStats()" style="background:none;border:none;cursor:pointer;color:#666;">❌</button></td>
+            `;
+
+            tbody.appendChild(tr);
+        }
+
+        // --- 4. GALLERY LOGIC ---
+        function loadGallery() {
+            showSection('gallery');
+            const grid = document.getElementById('galleryGrid');
+            grid.innerHTML = '';
+            let hasImages = false;
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.includes('-')) {
+                    const data = JSON.parse(localStorage.getItem(key));
+                    const parts = key.split('-'); 
+                    const dateObj = new Date(parts[2], parts[1], parts[0]);
+                    const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+                    if (data.trades) {
+                        data.trades.forEach(trade => {
+                            if (trade.img && trade.img.length > 50) {
+                                hasImages = true;
+                                const pnlColor = (trade.pnl >= 0) ? 'text-green' : 'text-red';
+                                const card = document.createElement('div');
+                                card.className = 'gallery-card';
+                                card.innerHTML = `
+                                    <div class="gallery-img-box" onclick="showFullImage('${trade.img}')"><img src="${trade.img}"></div>
+                                    <div class="gallery-info">
+                                        <div class="g-date">${dateStr}</div>
+                                        <div class="g-title"><span>${trade.asset}</span><span class="${pnlColor}">$${trade.pnl}</span></div>
+                                        <div class="g-note">${trade.note || ''}</div>
+                                    </div>
+                                `;
+                                grid.appendChild(card);
+                            }
+                        });
+                    }
+                }
+            }
+            if (!hasImages) grid.innerHTML = '<div style="color:#666; grid-column: 1/-1; text-align:center;">No screenshots found.</div>';
+        }
+
+        // --- UTILS ---
+        function handleImage(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxWidth = 800;
+                    const scaleFactor = maxWidth / img.width;
+                    canvas.width = maxWidth;
+                    canvas.height = img.height * scaleFactor;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressedData = canvas.toDataURL('image/jpeg', 0.7);
+                    const cell = input.closest('td');
+                    cell.querySelector('.img-data').value = compressedData;
+                    cell.querySelector('.upload-group').style.display = 'none';
+                    cell.querySelector('.show-group').style.display = 'inline-flex';
+                }
+                img.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function viewImageFromRow(btn) { showFullImage(btn.closest('td').querySelector('.img-data').value); }
+        function showFullImage(src) { if(src){ document.getElementById('fullImage').src = src; document.getElementById('imgModal').style.display = 'flex'; } }
+        function removeImage(btn) { if(confirm("Remove?")) { const cell = btn.closest('td'); cell.querySelector('.img-data').value = ""; cell.querySelector('.show-group').style.display = 'none'; cell.querySelector('.upload-group').style.display = 'inline-block'; } }
+
+        function calcStats() {
+            const target = parseFloat(document.getElementById('dailyTarget').value) || 0;
+            const inputs = document.querySelectorAll('.pnl');
+            let total = 0;
+            inputs.forEach(i => total += (parseFloat(i.value) || 0));
+            document.getElementById('pnlVal').innerText = `$${total}`;
+            document.getElementById('pnlVal').style.color = total >= 0 ? 'var(--green)' : 'var(--red)';
+            const remDisplay = document.getElementById('remainingVal');
+            if(total >= target && target > 0) { remDisplay.innerText = "Target Hit! 🎉"; remDisplay.style.color = "var(--green)"; }
+            else { remDisplay.innerText = `$${target - total}`; remDisplay.style.color = "#94a3b8"; }
+        }
+
+        function saveData() {
+            if(!selectedDateKey) return;
+            const rows = document.querySelectorAll('#tradeRows tr');
+            const trades = [];
+            rows.forEach(r => {
+                trades.push({
+                     asset: r.querySelector('.asset').value,
+                     status: r.querySelector('.status').value,
+                     pnl: r.querySelector('.pnl').value,
+                     note: r.querySelector('.note').value,
+                     img: r.querySelector('.img-data').value 
+                });
+            });
+            try {
+                localStorage.setItem(selectedDateKey, JSON.stringify({ target: document.getElementById('dailyTarget').value, trades: trades }));
+                alert("Saved!");
+                renderCalendar(); 
+            } catch (e) { alert("Storage Full!"); }
+        }
+
+        renderCalendar();
+    </script>
+</body>
+</html>
